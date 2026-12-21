@@ -93,6 +93,11 @@ class RunnerTest(unittest.TestCase):
         (self.root / "sim" / "tb_inverter.vhd").unlink()
         self.assert_fails_with("inverter has no testbench")
 
+    def test_helper_entities_in_sim_are_not_run_as_testbenches(self):
+        self.write("sim/helper.vhd", INVERTER.format(expr="not a").replace("inverter", "helper"))
+        code, out = self.run_suite()
+        self.assertEqual(code, 0, out)
+
     def test_filter_that_matches_nothing_fails(self):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             code = runner.run_suite(self.root, only="invertre")

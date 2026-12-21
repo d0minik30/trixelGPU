@@ -115,6 +115,7 @@ class Project:
         """Run one testbench inside its own folder and return its result."""
         start = time.time()
         out = out or self.build / "sim" / testbench
+        shutil.rmtree(out, ignore_errors=True)  # old results must not pass a new test
         out.mkdir(parents=True, exist_ok=True)
         try:
             self._partner(testbench, "prepare", out)

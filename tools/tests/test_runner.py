@@ -104,6 +104,14 @@ class RunnerTest(unittest.TestCase):
                    "def check(out):\n    raise AssertionError('3 pixels differ')\n")
         self.assert_fails_with("3 pixels differ")
 
+    def test_output_of_an_earlier_run_is_not_reused(self):
+        old = self.root / "build" / "sim" / "tb_inverter" / "frame.ppm"
+        old.parent.mkdir(parents=True)
+        old.write_text("left over")
+        self.write("sim/tb_inverter.py",
+                   "def check(out):\n    (out / 'frame.ppm').read_text()\n")
+        self.assert_fails_with("FileNotFoundError")
+
     def test_python_partner_can_prepare_input_files(self):
         self.write("sim/tb_inverter.py",
                    "def prepare(out):\n    (out / 'in.txt').write_text('hi')\n"

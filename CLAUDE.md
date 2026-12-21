@@ -3,7 +3,21 @@
 A small 3D GPU in VHDL-2008 for the Digilent Nexys A7-100T.
 The full plan, number formats and checklists are in `docs/PLAN.md`.
 
-**Current stage: 1 (simulator setup)**
+**Current stage: 1 is finished and waits for approval. Next: 2 (VGA, test pattern, Vivado project).**
+
+## Commands
+
+- `python tools/test.py` runs everything. Run it before every commit.
+- `python tools/test.py framebuffer` runs only what matches the name.
+- Frames saved by a testbench are in `build/sim/<testbench>/`.
+
+## How tests are built
+
+- A testbench ends with `finish_test` from `sim/tb_pkg.vhd`, otherwise it counts as failed.
+- `sim/tb_x.py` next to `sim/tb_x.vhd` can define `prepare(out)` and `check(out)`.
+- Save frames with `save_ppm` from `sim/image_pkg.vhd`, compare with `image.assert_same`.
+- Write the testbench first and watch it fail. For important checks, break the module on
+  purpose once to see that the test notices.
 
 ## Rules
 

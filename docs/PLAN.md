@@ -121,7 +121,8 @@ and always fits the 240-pixel height.
 
 ## 7. Modules
 
-One module per file in `rtl/`. All have `clk` and a synchronous `rst`, not listed.
+One module per file in `rtl/`. All have `clk`, and all except `ram_sdp` have a synchronous
+`rst` (block RAM contents cannot be reset). These two are not listed.
 Units that take several cycles use `start` in and `done` out.
 
 **Shared**
@@ -138,7 +139,7 @@ Units that take several cycles use `start` in and `done` out.
 |---|---|---|---|
 | `vga_timing` | pixel enable | x, y, active, hsync, vsync, `frame_start` | every pulse width and period counted over 2 frames |
 | `test_pattern` | x, y | colour | image against Python |
-| `framebuffer` | write port, read address, `swap` | pixel colour | writes never reach the visible buffer |
+| `framebuffer` | write port, read address, `swap` | pixel colour, 2 cycles later | writes never reach the visible buffer |
 | `scanout` | VGA timing, pixel colour | read address, VGA pins | the testbench acts as a monitor and rebuilds the 640x480 image from the pins |
 
 **Raster**
@@ -206,7 +207,7 @@ numpy and Pillow are already installed.
 
 | Risk | What we do about it |
 |---|---|
-| Simulation is slow: one refresh is 1.68 million cycles | GIF frames skip the VGA timing and are drawn in parallel. Only a few tests go through the VGA pins. Speed is measured in stage 1. |
+| Simulation is slow: one refresh is 1.68 million cycles | GIF frames skip the VGA timing and are drawn in parallel. Only a few tests go through the VGA pins. Speed was measured in stage 1 (section 10). |
 | Vivado treats code differently from GHDL | Simple, standard RAM and register styles, plus the synthesis check. Vivado runs after every stage from stage 2 on, so differences show up early. |
 | Some path is too slow for 100 MHz | Registers after every multiply and wide add. Vivado's timing report is checked after every stage, not only at the end. |
 | A monitor rejects 59.52 Hz | Unlikely. The fix is a clock generator, kept separate from the rest of the design. |
@@ -247,25 +248,29 @@ has run, block RAM use and timing in this plan are estimates.
 
 ### Stage 1 checklist
 
-- [ ] **1.1 Project skeleton:** folders, `.gitignore`, `CLAUDE.md`, short README.
+- [x] **1.1 Project skeleton:** folders, `.gitignore`, `CLAUDE.md`, short README.
       *Done when* a file placed in `build/` does not show up in `git status`.
-- [ ] **1.2 Install GHDL.**
+- [x] **1.2 Install GHDL.**
       *Done when* `ghdl --version` prints 6.0.0.
-- [ ] **1.3 Test runner** `tools/test.py`.
+- [x] **1.3 Test runner** `tools/test.py`.
       *Done when* a passing testbench shows PASS, and a deliberately broken one
       shows FAIL and makes the command fail.
-- [ ] **1.4 Synthesis check** in the test runner.
+- [x] **1.4 Synthesis check** in the test runner.
       *Done when* it rejects a deliberately non-synthesizable file.
-- [ ] **1.5 `ram_sdp`** and its testbench.
+- [x] **1.5 `ram_sdp`** and its testbench.
       *Done when* all its edge cases pass.
-- [ ] **1.6 Saving images** from a testbench, and conversion to PNG.
+- [x] **1.6 Saving images** from a testbench, and conversion to PNG.
       *Done when* a small known image comes back with every pixel the same.
-- [ ] **1.7 Image compare tool.**
+- [x] **1.7 Image compare tool.**
       *Done when* it reports 0 for equal images and finds a single changed pixel.
-- [ ] **1.8 `framebuffer`** and its testbench, which draws and saves a 320x240 frame.
+- [x] **1.8 `framebuffer`** and its testbench, which draws and saves a 320x240 frame.
       *Done when* the frame matches Python exactly and I have looked at it.
-- [ ] **1.9 Wrap up:** README, `CLAUDE.md`, explanation, measured simulation speed.
+- [x] **1.9 Wrap up:** README, `CLAUDE.md`, explanation, measured simulation speed.
       *Done when* the branch is pushed and you have the image.
+
+**Measured simulation speed:** the frame buffer test needs about 1.5 s to start, then
+simulates about 140,000 clocks per second. A cube frame is estimated at 154,000 clocks,
+so a GIF is practical. The full pipeline will be slower than this small design.
 
 ## 11. Working rules
 

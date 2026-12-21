@@ -1,0 +1,10 @@
+# Everything generated goes in build/. Finished images are copied to docs/images/.
+build/
+
+__pycache__/
+*.pyc
+
+# Vivado leftovers, in case it is started outside build/
+*.jou
+*.log
+.Xil/

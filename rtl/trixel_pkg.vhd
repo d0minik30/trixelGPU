@@ -44,6 +44,17 @@ package trixel_pkg is
   end record;
   type corners_t is array (0 to 2) of point_t;
 
+  -- How near something is: a multiple of 1 / distance. 0 means nothing is there.
+  subtype depth_t is unsigned(15 downto 0);
+  type depths_t is array (0 to 2) of depth_t;
+
+  -- A vertex after projecting it onto the screen
+  type projected_t is record
+    at        : point_t;
+    depth     : depth_t;
+    too_close : std_logic;  -- to the camera, or even behind it: cannot be drawn
+  end record;
+
   -- One side of a triangle. 'value' says on which side of it a pixel centre lies:
   -- zero or more is inside. Stepping one pixel to the right or down only adds
   -- a constant. All in Q.8, because two Q.4 numbers are multiplied.

@@ -2,13 +2,17 @@
 import numpy as np
 
 import geometry
+import lighting
 import raster
 
 BACKGROUND = (1, 1, 2)
 
 
-def draw(mesh, pitch, yaw, wireframe=False):
-    """Return the frame as an array [row, column, channel] with values 0..15."""
+def draw(mesh, pitch, yaw, wireframe=False, lit=True):
+    """Return the frame as an array [row, column, channel] with values 0..15.
+
+    Wireframe is never lit: a line has no side that light could fall on.
+    """
     frame = np.empty((raster.HEIGHT, raster.WIDTH, 3), np.uint8)
     frame[:] = BACKGROUND
     nearest = np.zeros((raster.HEIGHT, raster.WIDTH), np.int64)  # 0: nothing drawn yet
@@ -24,7 +28,11 @@ def draw(mesh, pitch, yaw, wireframe=False):
             pixels = [(x, y, raster.IN_FRONT) for x, y in raster.wire_pixels(*at)]
         else:
             pixels = raster.fill_with_depth(*at, [p.depth for p in corners])
-        color = triangle.color >> 8, triangle.color >> 4 & 15, triangle.color & 15
+        color = triangle.color
+        if lit and not wireframe:
+            normal = geometry.rotate(m, lighting.widen(triangle.normal))
+            color = lighting.shade(color, lighting.brightness(normal))
+        color = color >> 8, color >> 4 & 15, color & 15
         for x, y, depth in pixels:
             if depth > nearest[y, x]:
                 nearest[y, x] = depth

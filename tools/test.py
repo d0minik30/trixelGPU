@@ -1,6 +1,6 @@
 """Run all tests:  python tools/test.py
 
-Give part of a name to run only the matching VHDL ones:  python tools/test.py framebuffer
+Give parts of names to run only the matching VHDL ones:  python tools/test.py vga scanout
 """
 import subprocess
 import sys
@@ -23,7 +23,7 @@ def start_python_tests():
 
 
 def main():
-    only = sys.argv[1] if len(sys.argv) > 1 else ""
+    only = sys.argv[1:]
     # The Python tests do not depend on the VHDL ones, so both run at the same time.
     python_tests = None if only else start_python_tests()
     code = runner.run_suite(TOOLS.parent, only)

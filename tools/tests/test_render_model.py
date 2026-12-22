@@ -71,7 +71,7 @@ class RenderTest(unittest.TestCase):
                     seen = ray_cast(model, pitch, yaw)
                     calm = away_from_edges(seen)
                     self.assertGreater((seen[calm] >= 0).sum(), 5000)
-                    frame = render.draw(model, pitch, yaw)
+                    frame = render.draw(model, pitch, yaw, lit=False)
                     wrong = (frame != palette[seen]).any(axis=2)
                     self.assertEqual((wrong & calm).sum(), 0)
                     # Seen straight from the front, whole edges lie almost exactly on

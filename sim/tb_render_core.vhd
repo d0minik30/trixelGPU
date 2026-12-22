@@ -1,5 +1,5 @@
--- Draws one frame for every line of frames.txt (pitch, yaw, wireframe) and saves them
--- as frame_0.ppm and so on. tb_render_core.py compares them with Python, and
+-- Draws one frame for every line of frames.txt (pitch, yaw, wireframe, lit) and saves
+-- them as frame_0.ppm and so on. tb_render_core.py compares them with Python, and
 -- tools/gif.py uses this testbench to make the GIF.
 library ieee;
 use ieee.std_logic_1164.all;
@@ -18,7 +18,7 @@ end entity;
 architecture sim of tb_render_core is
   signal clk : std_logic := '0';
   signal rst : std_logic := '1';
-  signal frame_start, wireframe, loading : std_logic := '0';
+  signal frame_start, wireframe, lit, loading : std_logic := '0';
   signal pitch, yaw : angle_t := (others => '0');
   signal load  : model_write_t := (NO_WRITE, (others => '0'), (others => '0'));
   signal swap, we : std_logic;
@@ -30,7 +30,7 @@ begin
   dut : entity work.render_core
     generic map (MODEL => "model")
     port map (clk => clk, rst => rst, frame_start => frame_start, pitch => pitch, yaw => yaw,
-              wireframe => wireframe, loading => loading, load => load,
+              wireframe => wireframe, lit => lit, loading => loading, load => load,
               swap => swap, we => we, waddr => waddr, wdata => wdata);
 
   stimulus : process
@@ -84,7 +84,7 @@ begin
 
     procedure next_view is
       variable row : line;
-      variable a, b, c : integer;
+      variable a, b, c, d : integer;
     begin
       another := not endfile(frames);
       if another then
@@ -92,9 +92,11 @@ begin
         read(row, a);
         read(row, b);
         read(row, c);
+        read(row, d);
         pitch     <= to_unsigned(a, 16);
         yaw       <= to_unsigned(b, 16);
         wireframe <= '1' when c = 1 else '0';
+        lit       <= '1' when d = 1 else '0';
       end if;
     end procedure;
   begin

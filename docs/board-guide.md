@@ -15,7 +15,7 @@ Not tried on a real board yet. The steps will be corrected after the first test.
 2. Build the bitstream:
 
    ```powershell
-   python tools/fpga.py --stage 4
+   python tools/fpga.py --stage 5
    ```
 
    It ends with the block RAM, DSP and LUT use, and with whether 100 MHz is reached.
@@ -35,14 +35,21 @@ To look around in Vivado itself, run `python tools/fpga.py project` and open
 
 | Switch | Picture |
 |---|---|
-| all down | the spinning cube |
+| all down | the spinning cube with light |
 | 0 up | the spinning cube as wireframe |
 | 1 up | the test pattern |
+| 2 up | the spinning cube without light |
+
+| Button | Effect |
+|---|---|
+| up, down, left, right | pushes the front of the cube in that direction. Each press makes it faster, and against the spin slower |
+| centre | pause, and go on |
+| CPU RESET (red) | everything starts again |
 
 ![Spinning cube](images/cube.gif)
 
-The cube turns sideways once in 4.3 seconds. The red CPU RESET button puts it back to
-its first position.
+At the start, the cube turns sideways once in 4.3 seconds. The top left corner shows 0 FPS for
+one second, then it changes between 59 and 60.
 
 If the cube looks wrong, look at the test pattern first. It shows whether the cable, the
 colours and the timing are right.
@@ -61,3 +68,5 @@ In the test pattern, a small box moves to the right, one pixel per frame, and ne
 | Box torn in two while moving | The buffers are swapped at the wrong time |
 | Box does not move | The buffers are not swapped |
 | Pattern is right, but there is only dark blue instead of the cube | The model memory is empty. Search Vivado's synthesis messages for `cube_vertices.mem` |
+| One press counts several times, or none | The button bounces longer than 10 ms. Make `BUTTON_STABLE` in `trixel_top.vhd` larger |
+| The number is below 59 | A frame takes longer than one refresh. This cannot happen with the cube |

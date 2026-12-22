@@ -43,6 +43,7 @@ package trixel_pkg is
   type normal_t is record
     x, y, z : signed(9 downto 0);  -- Q1.9
   end record;
+  function widen(normal : normal_t) return vector_t;  -- Q1.9 to Q2.14
   type vertex_indices_t is array (0 to 2) of vertex_index_t;
   type triangle_t is record
     corners : vertex_indices_t;  -- counter-clockwise, seen from outside
@@ -110,6 +111,14 @@ package trixel_pkg is
     step_x : depth_sum_t;
     step_y : depth_sum_t;
   end record;
+
+  -- A decimal digit, 0 to 9
+  subtype digit_t is unsigned(3 downto 0);
+
+  -- The five push buttons of the board
+  type buttons_t is record
+    up, down, left, right, center : std_logic;
+  end record;
 end package;
 
 package body trixel_pkg is
@@ -117,5 +126,11 @@ package body trixel_pkg is
   begin
     -- y * 320 = y * 256 + y * 64: two shifts and an addition, no multiplier
     return resize(y & x"00", pixel_addr_t'length) + (y & "000000") + x;
+  end function;
+
+  function widen(normal : normal_t) return vector_t is
+  begin
+    return (x => shift_left(resize(normal.x, 16), 5), y => shift_left(resize(normal.y, 16), 5),
+            z => shift_left(resize(normal.z, 16), 5));
   end function;
 end package body;

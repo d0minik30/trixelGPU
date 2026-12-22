@@ -24,6 +24,17 @@ class ViewTest(unittest.TestCase):
         self.assertEqual({len(part) for part in parts}, {18, 19})
 
 
+class TextTest(unittest.TestCase):
+    def test_text_covers_the_picture_and_leaves_the_rest(self):
+        frame = np.full((2, 3, 3), 7, np.uint8)
+        text = np.zeros((2, 3, 3), np.uint8)
+        text[0, 1] = 15, 15, 15
+        result = gif.put_on_top(text, frame)
+        self.assertEqual(result[0, 1].tolist(), [15, 15, 15])
+        self.assertEqual((result == 7).all(axis=2).sum(), 5)
+        self.assertTrue((frame == 7).all())  # the original stays
+
+
 class SaveTest(unittest.TestCase):
     def test_colors_are_exact_and_it_repeats_forever(self):
         rng = np.random.default_rng(1)

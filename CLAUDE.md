@@ -3,13 +3,13 @@
 A small 3D GPU in VHDL-2008 for the Digilent Nexys A7-100T.
 The full plan, number formats and checklists are in `docs/PLAN.md`.
 
-**Current stage: 4 is finished in simulation and waits for approval. Next: 5 (lighting, FPS, buttons).**
-Still open: the first Vivado run (`python tools/fpga.py --stage 4`), then the board test.
+**Current stage: 5 is finished in simulation and waits for approval. Next: 6 (final board work).**
+Still open: the first Vivado run (`python tools/fpga.py --stage 5`), then the board test.
 
 ## Commands
 
 - `python tools/test.py` runs everything. Run it before every commit.
-- `python tools/test.py framebuffer` runs only what matches the name.
+- `python tools/test.py vga scanout` runs only what matches one of the names.
 - `python tools/gif.py` draws `docs/images/cube.gif` with the simulated hardware (45 s).
 - `python tools/fpga.py --stage N` runs Vivado and fills in the results table in `docs/PLAN.md`.
 - Frames saved by a testbench are in `build/sim/<testbench>/`.
@@ -24,11 +24,14 @@ Still open: the first Vivado run (`python tools/fpga.py --stage 4`), then the bo
 - `sim/vga_monitor.vhd` is a simulated monitor for everything that drives the VGA pins.
 - Python references for whole pictures are in `model/`. `model/render.py` draws whole 3D
   frames, `model/mesh.py` converts `.obj` files.
+- `trixel_top` has generics that only the simulation changes (`SECOND`, `BUTTON_STABLE`).
+  A picture takes 1.68 million clocks, so keep the number of pictures in its test small.
 - Keep address arithmetic outside clocked processes, and update data outputs only while
   they are valid. The simulation is much faster that way. The same goes for multipliers.
 - Save frames with `save_ppm` from `sim/image_pkg.vhd`, compare with `image.assert_same`.
 - Write the testbench first and watch it fail. For important checks, break the module on
-  purpose once to see that the test notices.
+  purpose once to see that the test notices. The unbroken version must pass the same way,
+  otherwise a missing file looks like a noticed bug.
 
 ## Rules
 

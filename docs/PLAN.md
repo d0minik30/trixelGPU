@@ -1,7 +1,7 @@
 # trixel: project plan
 
 Status: **approved on 2026-12-22**, with the Vivado work moved earlier (see section 10).
-Current stage: **3**.
+Current stage: **4**.
 
 ## 1. What we are building
 
@@ -331,6 +331,34 @@ through the VGA pins takes 3 to 4 s, the full test suite about 14 s.
 **Time per frame:** the wheel needs about 154,000 of the 1,680,000 clocks available, 9%:
 76,800 to clear the buffer and 77,000 to search the bounding boxes. The full test suite
 takes about 25 s.
+
+### Stage 4 checklist
+
+- [ ] **4.1 Model files:** `assets/cube.obj`, a second model for tests, and the converter.
+      *Done when* the converted cube has 8 vertices and 12 triangles, all facing outwards.
+- [ ] **4.2 Python reference** for whole frames, and a separate ray caster to check it.
+      *Done when* both agree on every pixel that is not next to an edge.
+- [ ] **4.3 `divider`** and its testbench.
+      *Done when* random and extreme divisions equal Python, and dividing by zero ends.
+- [ ] **4.4 `sincos` and `rot_matrix`** and their testbenches.
+      *Done when* all 1,024 angles and many matrices equal Python.
+- [ ] **4.5 `vec_rotate` and `project`** and their testbenches.
+      *Done when* random and extreme points equal Python, and points too close to the
+      camera are reported.
+- [ ] **4.6 `model_mem`** and its testbench.
+      *Done when* it starts with the model from a file, and another one can be written.
+- [ ] **4.7 Depth of every pixel:** `depth_setup`, `tri_raster`, `tri_draw`.
+      *Done when* every pixel has the same depth as in Python.
+- [ ] **4.8 `depth_test`** and its testbench.
+      *Done when* the nearer pixel wins, whichever is drawn first.
+- [ ] **4.9 Renderer:** `tri_fetch`, `render_ctrl`, `render_core` and their testbenches.
+      *Done when* full frames of two models match Python and I looked at them.
+- [ ] **4.10 Top level** shows the spinning cube instead of the wheel.
+      *Done when* the simulated monitor shows it with 0 different pixels.
+- [ ] **4.11 GIF** with `python tools/gif.py`.
+      *Done when* one command makes it, it loops without a jump and I looked at it.
+- [ ] **4.12 Wrap up:** README, explanation, Vivado results if it is installed by then.
+      *Done when* the branch is pushed and you have the GIF.
 
 ## 11. Working rules
 

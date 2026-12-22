@@ -19,6 +19,7 @@ architecture sim of tb_ram_sdp is
   signal raddr : unsigned(addr_bits(DEPTH) - 1 downto 0) := (others => '0');
   signal wdata : std_logic_vector(WIDTH - 1 downto 0) := (others => '0');
   signal rdata : std_logic_vector(WIDTH - 1 downto 0);
+  signal from_file : std_logic_vector(WIDTH - 1 downto 0);
 
   -- A different value for every address, so mixed-up addresses are noticed.
   function pattern(addr : natural) return std_logic_vector is
@@ -32,6 +33,12 @@ begin
     generic map (DEPTH => DEPTH, WIDTH => WIDTH)
     port map (clk => clk, we => we, waddr => waddr, wdata => wdata,
               raddr => raddr, rdata => rdata);
+
+  -- The file has lines for the first 10 addresses only.
+  with_file : entity work.ram_sdp
+    generic map (DEPTH => DEPTH, WIDTH => WIDTH, INIT_FILE => "first_10.mem")
+    port map (clk => clk, we => '0', waddr => waddr, wdata => wdata,
+              raddr => raddr, rdata => from_file);
 
   stimulus : process
     procedure tick is
@@ -53,6 +60,18 @@ begin
     check_equal(addr_bits(256), 8, "addr_bits(256)");
     check_equal(addr_bits(257), 9, "addr_bits(257)");
     check_equal(addr_bits(SCREEN_PIXELS), 17, "addr_bits(76800)");
+
+    -- Contents from a file, and zero after its last line
+    for i in 0 to DEPTH - 1 loop
+      raddr <= to_unsigned(i, raddr'length);
+      tick;
+      check_equal(rdata, x"000", "empty at the start");
+      if i < 10 then
+        check_equal(from_file, pattern(i), "from the file");
+      else
+        check_equal(from_file, x"000", "after the end of the file");
+      end if;
+    end loop;
 
     -- Fill everything, then read it back with a new address on every clock.
     -- The data must appear exactly one clock after its address.

@@ -20,6 +20,7 @@ package trixel_pkg is
 
   -- Red in bits 11..8, green in 7..4, blue in 3..0.
   subtype color_t is std_logic_vector(11 downto 0);
+  constant BACKGROUND : color_t := x"112";
 
   -- 65,536 is a full turn, so the angle wraps around by itself.
   subtype angle_t is unsigned(15 downto 0);

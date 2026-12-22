@@ -23,7 +23,6 @@ end entity;
 
 architecture rtl of wheel_demo is
   constant TRIANGLES  : positive := 12;
-  constant BACKGROUND : color_t := x"112";
   -- In 1/16 pixels, on purpose not on a whole pixel
   constant CENTER_X   : integer := 2565;
   constant CENTER_Y   : integer := 1923;

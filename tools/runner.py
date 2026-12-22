@@ -123,6 +123,14 @@ class Project:
         runs = getattr(self._load_partner(testbench), "RUNS", {"": {}})
         return [(testbench, name, generics) for name, generics in runs.items()]
 
+    def run(self, testbench, out, generics=None):
+        """Run a compiled testbench in the folder 'out'. Returns (ok, what it printed)."""
+        run = self._ghdl("-r", testbench, "--ieee-asserts=disable-at-0",
+                         *[f"-g{k}={v}" for k, v in (generics or {}).items()], cwd=out)
+        if run.returncode == 0 and "TEST DONE" not in run.stdout:
+            return False, run.stdout + "\nthe testbench did not reach finish_test"
+        return run.returncode == 0, run.stdout
+
     def simulate(self, testbench, run_name="", generics=None):
         """Run one testbench inside its own folder and return its result."""
         start = time.time()
@@ -131,11 +139,7 @@ class Project:
         out.mkdir(parents=True, exist_ok=True)
         try:
             self._partner(testbench, "prepare", out)
-            run = self._ghdl("-r", testbench, "--ieee-asserts=disable-at-0",
-                             *[f"-g{k}={v}" for k, v in (generics or {}).items()], cwd=out)
-            log, ok = run.stdout, run.returncode == 0
-            if ok and "TEST DONE" not in log:
-                log, ok = log + "\nthe testbench did not reach finish_test", False
+            ok, log = self.run(testbench, out, generics)
             if ok:
                 self._partner(testbench, "check", out)
         except subprocess.TimeoutExpired:

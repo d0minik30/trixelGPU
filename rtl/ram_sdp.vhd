@@ -29,14 +29,21 @@ architecture rtl of ram_sdp is
 
   attribute ram_style : string;
   attribute ram_style of memory : signal is "block";
+
+  signal write_index, read_index : natural range 0 to 2 ** addr_bits(DEPTH) - 1;
 begin
+  -- Outside the clocked process on purpose: the simulator then converts an
+  -- address only when it changes, not on every clock. The hardware is the same.
+  write_index <= to_integer(waddr);
+  read_index  <= to_integer(raddr);
+
   process (clk)
   begin
     if rising_edge(clk) then
       if we = '1' then
-        memory(to_integer(waddr)) <= wdata;
+        memory(write_index) <= wdata;
       end if;
-      rdata <= memory(to_integer(raddr));
+      rdata <= memory(read_index);
     end if;
   end process;
 end architecture;

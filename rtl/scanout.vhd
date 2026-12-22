@@ -39,19 +39,23 @@ entity scanout is
 end entity;
 
 architecture rtl of scanout is
-  signal row : unsigned(7 downto 0);
-  signal col : unsigned(8 downto 0);
+  signal row     : unsigned(7 downto 0);
+  signal col     : unsigned(8 downto 0);
+  signal address : pixel_addr_t;
 begin
   row <= y(8 downto 1);  -- 0..239 while active
   col <= x(9 downto 1);  -- 0..319 while active
 
+  -- row * 320 + col, using 320 = 256 + 64
+  address <= resize(row & x"00", address'length) + (row & "000000") + col;
+
   process (clk)
   begin
     if rising_edge(clk) then
-      -- row * 320 + col, using 320 = 256 + 64. Outside the picture the address
-      -- keeps its value, because x and y would point behind the frame buffer.
+      -- Outside the picture the address keeps its value, because x and y would
+      -- point behind the frame buffer.
       if active = '1' then
-        raddr <= resize(row & x"00", raddr'length) + (row & "000000") + col;
+        raddr <= address;
       end if;
 
       if pixel_tick = '1' then

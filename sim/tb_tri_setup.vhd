@@ -18,12 +18,13 @@ architecture sim of tb_tri_setup is
   signal corners : corners_t := NOWHERE;
   signal done, visible : std_logic;
   signal setup   : setup_t;
+  signal double_area : signed(35 downto 0);
 begin
   clk <= not clk after CLK_PERIOD / 2;
 
   dut : entity work.tri_setup
     port map (clk => clk, rst => rst, start => start, corners => corners,
-              done => done, visible => visible, setup => setup);
+              done => done, visible => visible, setup => setup, double_area => double_area);
 
   stimulus : process
     file triangles : text open read_mode is "triangles.txt";
@@ -71,6 +72,7 @@ begin
         put(setup.edges(i).step_x);
         put(setup.edges(i).step_y);
       end loop;
+      put(double_area);
       writeline(results, row);
     end loop;
     finish_test;

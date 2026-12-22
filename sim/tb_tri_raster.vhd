@@ -15,15 +15,17 @@ architecture sim of tb_tri_raster is
   signal rst   : std_logic := '1';
   signal start : std_logic := '0';
   signal setup : setup_t;
+  signal plane : depth_plane_t;
   signal valid, done : std_logic;
   signal x : pixel_x_t;
   signal y : pixel_y_t;
+  signal depth : depth_t;
 begin
   clk <= not clk after CLK_PERIOD / 2;
 
   dut : entity work.tri_raster
-    port map (clk => clk, rst => rst, start => start, setup => setup,
-              valid => valid, x => x, y => y, done => done);
+    port map (clk => clk, rst => rst, start => start, setup => setup, plane => plane,
+              valid => valid, x => x, y => y, depth => depth, done => done);
 
   stimulus : process
     file setups : text open read_mode is "setups.txt";
@@ -33,6 +35,7 @@ begin
     variable a, b, c, d, clocks : integer;
     variable value : std_logic_vector(35 downto 0);
     variable step_x, step_y : std_logic_vector(23 downto 0);
+    variable d0, d1, d2 : std_logic_vector(27 downto 0);
 
     procedure tick is
     begin
@@ -52,6 +55,8 @@ begin
         s.edges(i) := (value => signed(value), step_x => signed(step_x(20 downto 0)),
                        step_y => signed(step_y(20 downto 0)));
       end loop;
+      hread(row, d0); hread(row, d1); hread(row, d2);
+      plane  <= (value => unsigned(d0), step_x => unsigned(d1), step_y => unsigned(d2));
       setup  <= s;
       start  <= '1';
       clocks := 0;
@@ -60,7 +65,8 @@ begin
         start  <= '0';
         clocks := clocks + 1;
         if valid = '1' then
-          write(row, integer'image(to_integer(x)) & " " & integer'image(to_integer(y)));
+          write(row, integer'image(to_integer(x)) & " " & integer'image(to_integer(y))
+                & " " & integer'image(to_integer(depth)));
           writeline(pixels, row);  -- one pixel per line: long lines are very slow
         end if;
         exit when done = '1';

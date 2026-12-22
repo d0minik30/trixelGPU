@@ -3,15 +3,20 @@
 --
 -- The data appears one clock after its address. Reading an address in the same
 -- clock as it is written gives the old value.
+--
+-- INIT_FILE can name a text file with the contents at power-up: one word per line,
+-- written as 0s and 1s. The rest, or everything without a file, starts as zero.
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
+use std.textio.all;
 use work.util_pkg.all;
 
 entity ram_sdp is
   generic (
     DEPTH : positive := 1024;
-    WIDTH : positive := 16
+    WIDTH : positive := 16;
+    INIT_FILE : string := ""
   );
   port (
     clk   : in  std_logic;
@@ -25,7 +30,28 @@ end entity;
 
 architecture rtl of ram_sdp is
   type memory_t is array (0 to DEPTH - 1) of std_logic_vector(WIDTH - 1 downto 0);
-  signal memory : memory_t := (others => (others => '0'));
+
+  -- This runs only while the design is being built.
+  impure function initial_contents return memory_t is
+    file source     : text;
+    variable row    : line;
+    variable word   : bit_vector(WIDTH - 1 downto 0);
+    variable result : memory_t := (others => (others => '0'));
+  begin
+    if INIT_FILE'length > 0 then
+      file_open(source, INIT_FILE, read_mode);
+      for i in memory_t'range loop
+        exit when endfile(source);
+        readline(source, row);
+        read(row, word);
+        result(i) := to_stdlogicvector(word);
+      end loop;
+      file_close(source);
+    end if;
+    return result;
+  end function;
+
+  signal memory : memory_t := initial_contents;
 
   attribute ram_style : string;
   attribute ram_style of memory : signal is "block";

@@ -8,6 +8,8 @@ from dataclasses import dataclass
 import numpy as np
 
 WIDTH, HEIGHT = 320, 240
+DEPTH_WRAP = 1 << 28  # depth counters have 28 bits: UQ16.12
+IN_FRONT = 0xFFFF     # depth of a wireframe line: nearer than any triangle
 
 
 def line_pixels(x0, y0, x1, y1):
@@ -43,6 +45,7 @@ class Setup:
     y0: int = 0
     y1: int = 0
     edges: tuple = ()      # per side: value at pixel (x0, y0), step for x + 1, for y + 1
+    double_area: int = 0
 
 
 def setup(v0, v1, v2):
@@ -64,7 +67,7 @@ def setup(v0, v1, v2):
         edges.append((value if left_or_top else value - 1, 16 * dy, -16 * dx))
 
     visible = double_area > 0 and x0 <= x1 and y0 <= y1
-    return Setup(visible, x0, x1, y0, y1, tuple(edges))
+    return Setup(visible, x0, x1, y0, y1, tuple(edges), double_area)
 
 
 def fill_pixels(v0, v1, v2):
@@ -78,6 +81,45 @@ def fill_pixels(v0, v1, v2):
         inside &= value + right * step_x + down * step_y >= 0
     rows, columns = np.nonzero(inside)
     return list(zip((columns + s.x0).tolist(), (rows + s.y0).tolist()))
+
+
+def exact_slopes(v0, v1, v2, depths):
+    """How much the depth grows for one pixel to the right and one down. Q.12."""
+    (x0, y0), (x1, y1), (x2, y2) = v0, v1, v2
+    d1, d2 = depths[1] - depths[0], depths[2] - depths[0]
+    double_area = (x2 - x0) * (y1 - y0) - (x1 - x0) * (y2 - y0)
+
+    def divide(a, b):  # rounds towards zero, like the divider
+        return -(-a // b) if a < 0 else a // b
+
+    return (divide((d2 * (y1 - y0) - d1 * (y2 - y0)) << 16, double_area),
+            divide((d1 * (x2 - x0) - d2 * (x1 - x0)) << 16, double_area))
+
+
+def depth_setup(v0, v1, v2, depths):
+    """Depth at the first pixel of the box, step for x + 1, step for y + 1.
+
+    The depth is a flat plane over the triangle, so it needs only additions too.
+    Format UQ16.12 = 28 bits, and everything wraps around like a car's odometer. For
+    steep triangles the steps are far too big for 28 bits, and the values outside the
+    triangle too. That does no harm: additions that wrap around still end at the right
+    number, as long as that number itself fits. Inside the triangle it always does.
+    """
+    s = setup(v0, v1, v2)
+    step_x, step_y = exact_slopes(v0, v1, v2, depths)
+    right, down = 16 * s.x0 + 8 - v0[0], 16 * s.y0 + 8 - v0[1]
+    start = (depths[0] << 12) + ((step_x * right + step_y * down) >> 4)
+    return start % DEPTH_WRAP, step_x % DEPTH_WRAP, step_y % DEPTH_WRAP
+
+
+def fill_with_depth(v0, v1, v2, depths):
+    """Like fill_pixels, but gives (x, y, depth)."""
+    s = setup(v0, v1, v2)
+    if not s.visible:
+        return []
+    start, step_x, step_y = depth_setup(v0, v1, v2, depths)
+    return [(x, y, (start + (x - s.x0) * step_x + (y - s.y0) * step_y) % DEPTH_WRAP >> 12)
+            for x, y in fill_pixels(v0, v1, v2)]
 
 
 def wire_pixels(v0, v1, v2):

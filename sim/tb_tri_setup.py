@@ -32,5 +32,6 @@ def check(out):
             assert box == [want.x0, want.x1, want.y0, want.y1], f"{triangle}: box {box}, {want}"
             got = [int(word, 16) for word in words[5:]]
             expected = [n & (1 << bits) - 1 for edge in want.edges for n, bits in zip(edge, (36, 21, 21))]
+            expected.append(want.double_area)
             assert got == expected, f"{triangle}: edges {got}, expected {expected}"
     assert seen_visible > 100, f"only {seen_visible} visible triangles tested"

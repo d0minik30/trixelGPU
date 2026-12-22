@@ -23,6 +23,12 @@ def awkward():
     ]
 
 
+def depths(seed, count):
+    """Three depths per triangle, as they come from geometry.project."""
+    rng = random.Random(seed)
+    return [tuple(rng.randint(5900, 38400) for _ in range(3)) for _ in range(count)]
+
+
 def random_ones(seed, count, size, margin=30):
     """'size' and 'margin' in pixels. Every fourth triangle lies on pixel centres."""
     rng = random.Random(seed)

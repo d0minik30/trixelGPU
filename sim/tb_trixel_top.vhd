@@ -22,6 +22,7 @@ begin
   clk <= not clk after CLK_PERIOD / 2;
 
   dut : entity work.trixel_top
+    generic map (MODEL => "model")
     port map (CLK100MHZ => clk, CPU_RESETN => resetn, SW => switches_up,
               VGA_R => vga_r, VGA_G => vga_g, VGA_B => vga_b,
               VGA_HS => vga_hs, VGA_VS => vga_vs);

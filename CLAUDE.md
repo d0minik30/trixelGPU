@@ -3,13 +3,14 @@
 A small 3D GPU in VHDL-2008 for the Digilent Nexys A7-100T.
 The full plan, number formats and checklists are in `docs/PLAN.md`.
 
-**Current stage: 3 is finished in simulation and waits for approval. Next: 4 (spinning cube).**
-Still open: the first Vivado run (`python tools/fpga.py --stage 3`), then the board test.
+**Current stage: 4 is finished in simulation and waits for approval. Next: 5 (lighting, FPS, buttons).**
+Still open: the first Vivado run (`python tools/fpga.py --stage 4`), then the board test.
 
 ## Commands
 
 - `python tools/test.py` runs everything. Run it before every commit.
 - `python tools/test.py framebuffer` runs only what matches the name.
+- `python tools/gif.py` draws `docs/images/cube.gif` with the simulated hardware (45 s).
 - `python tools/fpga.py --stage N` runs Vivado and fills in the results table in `docs/PLAN.md`.
 - Frames saved by a testbench are in `build/sim/<testbench>/`.
 
@@ -21,9 +22,10 @@ Still open: the first Vivado run (`python tools/fpga.py --stage 3`), then the bo
 - In testbenches, write one value per text line. Adding to one long line is very slow.
 - Compiler warnings count as failures.
 - `sim/vga_monitor.vhd` is a simulated monitor for everything that drives the VGA pins.
-- Python references for whole pictures are in `model/`.
+- Python references for whole pictures are in `model/`. `model/render.py` draws whole 3D
+  frames, `model/mesh.py` converts `.obj` files.
 - Keep address arithmetic outside clocked processes, and update data outputs only while
-  they are valid. The simulation is much faster that way.
+  they are valid. The simulation is much faster that way. The same goes for multipliers.
 - Save frames with `save_ppm` from `sim/image_pkg.vhd`, compare with `image.assert_same`.
 - Write the testbench first and watch it fail. For important checks, break the module on
   purpose once to see that the test notices.
@@ -36,6 +38,7 @@ Still open: the first Vivado run (`python tools/fpga.py --stage 3`), then the bo
 - Fixed-point maths only. Use `signed`/`unsigned` and write the Q format in a comment.
 - Python is only for the reference renderer, test scripts and conversions.
 - Never hardcode the model. It is read from writable memory.
+- VHDL ignores upper and lower case: a signal `write_x` hides a constant `WRITE_X`.
 - Generated files go in `build/`. Only the GIF and images in `docs/images/` are committed.
 - If something fails twice, stop guessing: find the cause and explain it.
 

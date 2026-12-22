@@ -65,6 +65,9 @@ If a frame is not ready in time, the old one is shown again.
 
 So the cube should hold 60 fps with a lot of room for bigger models.
 
+**Measured in simulation (stage 4):** between 122,000 and 156,000 clocks, depending on
+the angle.
+
 ## 5. Number formats
 
 `Qm.n` = m bits before the point (including the sign) and n bits after it.
@@ -80,7 +83,7 @@ So the cube should hold 60 fps with a lot of room for bigger models.
 | Screen x, y | Q12.4 | 16 | 1/16 pixel steps, so motion looks smooth |
 | Depth | top 16 bits of k | 16 | 0 = nothing drawn yet |
 | Edge functions | Q28.8 | 36 | |
-| Depth slope per pixel | Q24.12 | 36 | See the check below |
+| Depth counter and its steps | UQ16.12 | 28 | Wrap around on purpose, see the check below |
 | Triangle normal | Q1.9 | 10 each | |
 | Colour | RGB 4:4:4 | 12 | |
 | Brightness | UQ1.8 | 9 | 0.0 to 1.0 |
@@ -94,8 +97,9 @@ and always fits the 240-pixel height.
 - Worst screen position error: 0.044 pixel, over 600,000 random points.
 - Worst depth error: 1.06 steps. For a model of radius 1, depths run from about
   9,600 to 19,200.
-- The first idea, 29-bit depth slopes, failed: triangles seen almost edge-on
-  overflowed and got wrong depths. With 36 bits, none of 18,000 test triangles did.
+- Depth steps get huge for triangles seen almost edge-on. Cutting them off at 29 bits
+  gave wrong depths. Now the counters wrap around instead. The result is then exact with
+  only 28 bits, because the depth inside a triangle always fits.
 
 ## 6. Block RAM budget (A7-100T: 135 blocks of 36 Kb)
 
@@ -117,12 +121,13 @@ and always fits the 240-pixel height.
   tight). Not planned.
 - One triangle record is 72 bits: three 10-bit vertex numbers, a 12-bit colour and
   a 30-bit normal.
-- Multipliers: about 25 of 240 DSP blocks (estimate until Vivado reports it).
+- Multipliers: about 12 of 240 DSP blocks after stage 4 (estimate until Vivado reports it).
 
 ## 7. Modules
 
-One module per file in `rtl/`. All have `clk`, and all except `ram_sdp` have a synchronous
-`rst` (block RAM contents cannot be reset). These two are not listed.
+One module per file in `rtl/`. All have `clk` and a synchronous `rst`, which are not
+listed. Only the memories `ram_sdp`, `sincos` and `model_mem` have no `rst`: block RAM
+contents cannot be reset, and a loaded model should survive the reset button.
 Units that take several cycles use `start` in and `done` out.
 
 **Shared**
@@ -130,8 +135,8 @@ Units that take several cycles use `start` in and `done` out.
 | Module | Inputs | Outputs | Tested by |
 |---|---|---|---|
 | `trixel_pkg` | - | constants and types | used by every test |
-| `ram_sdp` | write enable, address, data; read address | read data, 1 cycle later | first and last address, read and write to the same address |
-| `divider` | `start`, numerator, denominator | quotient, `done` | random and extreme values against VHDL integers, divide by zero |
+| `ram_sdp` | write enable, address, data; read address | read data, 1 cycle later | first and last address, read and write to the same address, contents from a file |
+| `divider` | `start`, numerator, denominator | quotient, `done` | random and extreme values against Python, dividing by zero ends |
 
 **Display**
 
@@ -147,11 +152,11 @@ Units that take several cycles use `start` in and `done` out.
 | Module | Inputs | Outputs | Tested by |
 |---|---|---|---|
 | `line_draw` | `start`, two end points | pixel x, y, valid, `done` | all 8 directions, single point, off-screen parts, same pixels in both directions |
-| `tri_setup` | `start`, 3 projected vertices | bounding box, edge values, skip flag, `done`; depth slopes from stage 4 | random triangles against Python, zero area, facing away |
-| `tri_raster` | `start`, setup values | pixel x, y, valid, `done`; depth from stage 4 | shared edges have no gaps and no double pixels, thin and off-screen triangles |
-| `tri_draw` | `start`, 3 projected vertices, wireframe | pixel x, y, valid, `done` | filled and wireframe, one triangle right after the other |
-| `wheel_demo` | `frame_start`, wireframe | frame buffer writes, `swap` (same as the renderer) | images against Python. Only until stage 4 |
-| `depth_test` | pixel x, y, depth, colour; `clear` | frame buffer writes, `clear_done` | near over far, far over near, equal depth, back-to-back pixels |
+| `tri_setup` | `start`, 3 projected vertices | bounding box, edge values, area, skip flag, `done` | random triangles against Python, zero area, facing away |
+| `depth_setup` | `start`, 3 projected vertices, area | depth at the first pixel, steps, `done` | random triangles and very steep ones against Python |
+| `tri_raster` | `start`, setup values | pixel x, y, depth, valid, `done` | shared edges have no gaps and no double pixels, thin and off-screen triangles |
+| `tri_draw` | `start`, 3 projected vertices, wireframe | pixel x, y, depth, valid, `done` | filled and wireframe, one triangle right after the other |
+| `depth_test` | pixel x, y, depth, colour; `clear` | frame buffer writes, `clear_done`, busy | near over far, far over near, equal depth, back-to-back pixels, second frame |
 
 **Geometry**
 
@@ -159,11 +164,12 @@ Units that take several cycles use `start` in and `done` out.
 |---|---|---|---|
 | `sincos` | angle | sine, cosine | all 1,024 angles against Python |
 | `rot_matrix` | `start`, pitch, yaw | 3x3 matrix, `done` | 0, 90, 180, 270 degrees and random angles |
-| `vec_rotate` | matrix, vector, valid | rotated vector, valid | random and largest vectors |
+| `vec_rotate` | `start`, matrix, vector | rotated vector, `done` | random and largest vectors |
 | `project` | `start`, rotated vector | screen x, y, depth, too-close flag, `done` | centre, screen edges, too close to the camera |
 | `model_mem` | write port, vertex number, triangle number | vertex, triangle, counts | load a second model through the write port and draw it |
-| `render_ctrl` | `frame_start`, angles, mode, `loading` | control signals, `swap` | order of steps, empty model, frame that takes too long, no new frame while `loading` |
-| `render_core` | angles, mode, model write port | frame buffer writes | full frames against Python |
+| `tri_fetch` | `start`, 3 vertex numbers, projected vertices | 3 corners, drawable flag, `done` | first and last vertex, a corner too close to the camera |
+| `render_ctrl` | `frame_start`, counts, `loading`, every `done` | every `start`, `swap` | order of steps, empty model, frame that takes too long, no new frame while `loading`, largest model |
+| `render_core` | `frame_start`, angles, mode, model write port | frame buffer writes, `swap` | full frames of two models against Python, one loaded through the write port |
 
 **Lighting and controls**
 
@@ -334,31 +340,36 @@ takes about 25 s.
 
 ### Stage 4 checklist
 
-- [ ] **4.1 Model files:** `assets/cube.obj`, a second model for tests, and the converter.
+- [x] **4.1 Model files:** `assets/cube.obj`, a second model for tests, and the converter.
       *Done when* the converted cube has 8 vertices and 12 triangles, all facing outwards.
-- [ ] **4.2 Python reference** for whole frames, and a separate ray caster to check it.
+- [x] **4.2 Python reference** for whole frames, and a separate ray caster to check it.
       *Done when* both agree on every pixel that is not next to an edge.
-- [ ] **4.3 `divider`** and its testbench.
+- [x] **4.3 `divider`** and its testbench.
       *Done when* random and extreme divisions equal Python, and dividing by zero ends.
-- [ ] **4.4 `sincos` and `rot_matrix`** and their testbenches.
+- [x] **4.4 `sincos` and `rot_matrix`** and their testbenches.
       *Done when* all 1,024 angles and many matrices equal Python.
-- [ ] **4.5 `vec_rotate` and `project`** and their testbenches.
+- [x] **4.5 `vec_rotate` and `project`** and their testbenches.
       *Done when* random and extreme points equal Python, and points too close to the
       camera are reported.
-- [ ] **4.6 `model_mem`** and its testbench.
+- [x] **4.6 `model_mem`** and its testbench.
       *Done when* it starts with the model from a file, and another one can be written.
-- [ ] **4.7 Depth of every pixel:** `depth_setup`, `tri_raster`, `tri_draw`.
+- [x] **4.7 Depth of every pixel:** `depth_setup`, `tri_raster`, `tri_draw`.
       *Done when* every pixel has the same depth as in Python.
-- [ ] **4.8 `depth_test`** and its testbench.
+- [x] **4.8 `depth_test`** and its testbench.
       *Done when* the nearer pixel wins, whichever is drawn first.
-- [ ] **4.9 Renderer:** `tri_fetch`, `render_ctrl`, `render_core` and their testbenches.
+- [x] **4.9 Renderer:** `tri_fetch`, `render_ctrl`, `render_core` and their testbenches.
       *Done when* full frames of two models match Python and I looked at them.
-- [ ] **4.10 Top level** shows the spinning cube instead of the wheel.
+- [x] **4.10 Top level** shows the spinning cube instead of the wheel.
       *Done when* the simulated monitor shows it with 0 different pixels.
-- [ ] **4.11 GIF** with `python tools/gif.py`.
+- [x] **4.11 GIF** with `python tools/gif.py`.
       *Done when* one command makes it, it loops without a jump and I looked at it.
-- [ ] **4.12 Wrap up:** README, explanation, Vivado results if it is installed by then.
-      *Done when* the branch is pushed and you have the GIF.
+- [x] **4.12 Wrap up:** README, explanation, Vivado results if it is installed by then.
+      *Done when* the branch is pushed and you have the GIF. **Vivado is still not installed, so its
+      results for stages 2 to 4 are missing.**
+
+**At the first Vivado run, check two things that simulation cannot show:** that the
+model file is found (the setting `MODEL` in `vivado/create_project.tcl`), and that the big
+memories really became block RAM.
 
 ## 11. Working rules
 
@@ -377,3 +388,7 @@ takes about 25 s.
 | 2026-12-22 | Depth slopes and `divider` moved from stage 3 to stage 4. | They are only needed for the depth test, and can be tested together with it. |
 | 2026-12-22 | New modules `tri_draw` and `wheel_demo`. | `tri_draw` hides the choice between filled and wireframe. The demo puts the triangle hardware on the board one stage earlier, so Vivado can report its size and timing. |
 | 2026-12-22 | Switch 1 shows the test pattern, lighting moves to switch 2. | The pattern could not be tried on the real board yet, and stays useful for finding cable problems. |
+| 2026-12-22 | Depth counters wrap around in 28 bits instead of being 36 bits wide. | Always right inside a triangle, even for the steepest ones, and smaller. |
+| 2026-12-22 | New modules `depth_setup` and `tri_fetch`. `wheel_demo` is gone. | One job per module. The wheel only existed to try out the triangles before the 3D part was ready. |
+| 2026-12-22 | A frame during which the model changed is never shown. | It could be a mixture of two models. |
+| 2026-12-22 | Second test model `assets/star.obj`. | A cube looks right even without a depth test, because its hidden sides are skipped anyway. |

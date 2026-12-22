@@ -2,11 +2,9 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
+use work.util_pkg.all;
 
 package trixel_pkg is
-  -- Number of address bits needed for 'depth' memory locations.
-  function addr_bits(depth : positive) return positive;
-
   -- The picture we render. VGA shows every pixel twice in both directions.
   constant SCREEN_W : positive := 320;
   constant SCREEN_H : positive := 240;
@@ -46,14 +44,3 @@ package trixel_pkg is
     edges  : edges_t;
   end record;
 end package;
-
-package body trixel_pkg is
-  function addr_bits(depth : positive) return positive is
-    variable bits : positive := 1;
-  begin
-    while 2 ** bits < depth loop
-      bits := bits + 1;
-    end loop;
-    return bits;
-  end function;
-end package body;

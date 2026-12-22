@@ -28,6 +28,8 @@ from pathlib import Path
 STD = "--std=08"
 # Half the processor's threads, so the computer stays usable.
 WORKERS = max(1, (os.cpu_count() or 2) // 2)
+# Whatever else runs on the computer goes first. Only Windows knows this setting.
+LOW_PRIORITY = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
 TIMEOUT_S = 600
 
 
@@ -97,7 +99,7 @@ class Project:
         return subprocess.run(
             [self.ghdl, command, STD, f"--workdir={self.work}", *map(str, args)],
             cwd=cwd or self.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            encoding="utf-8", errors="replace", timeout=TIMEOUT_S)
+            encoding="utf-8", errors="replace", timeout=TIMEOUT_S, creationflags=LOW_PRIORITY)
 
     def compile(self):
         start = time.time()

@@ -104,7 +104,9 @@ class Project:
         shutil.rmtree(self.work, ignore_errors=True)
         self.work.mkdir(parents=True, exist_ok=True)
         run = self._ghdl("-a", *in_dependency_order(self.rtl + self.sim))
-        return Result("compile", run.returncode == 0, time.time() - start, run.stdout)
+        # Warnings count too: what GHDL only warns about, Vivado may refuse.
+        ok = run.returncode == 0 and "warning:" not in run.stdout
+        return Result("compile", ok, time.time() - start, run.stdout)
 
     def missing_testbenches(self):
         return [Result(m, False, detail=f"{m} has no testbench (expected sim/tb_{m}.vhd)")

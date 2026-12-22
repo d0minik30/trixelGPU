@@ -2,14 +2,19 @@
 -- into the VGA connector. tb_trixel_top.py compares its pictures with Python.
 library ieee;
 use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
 use work.tb_pkg.all;
 
 entity tb_trixel_top is
+  generic (
+    SWITCHES : natural := 0
+  );
 end entity;
 
 architecture sim of tb_trixel_top is
   signal clk    : std_logic := '0';
   signal resetn : std_logic := '1';  -- not pressed: it must start by itself
+  signal switches_up : std_logic_vector(1 downto 0) := std_logic_vector(to_unsigned(SWITCHES, 2));
   signal vga_r, vga_g, vga_b : std_logic_vector(3 downto 0);
   signal vga_hs, vga_vs : std_logic;
   signal frames, stray : natural;
@@ -17,8 +22,9 @@ begin
   clk <= not clk after CLK_PERIOD / 2;
 
   dut : entity work.trixel_top
-    port map (CLK100MHZ => clk, CPU_RESETN => resetn, VGA_R => vga_r, VGA_G => vga_g,
-              VGA_B => vga_b, VGA_HS => vga_hs, VGA_VS => vga_vs);
+    port map (CLK100MHZ => clk, CPU_RESETN => resetn, SW => switches_up,
+              VGA_R => vga_r, VGA_G => vga_g, VGA_B => vga_b,
+              VGA_HS => vga_hs, VGA_VS => vga_vs);
 
   monitor : entity work.vga_monitor
     port map (r => vga_r, g => vga_g, b => vga_b, hsync => vga_hs, vsync => vga_vs,

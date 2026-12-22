@@ -210,6 +210,13 @@ begin
     clocks(300);
     expect("begin v0 f0 d0 ");
 
+    -- Asked in every clock, it still waits for the last pixels (checked in stand_ins).
+    frame_start <= '1';
+    clocks(300);
+    frame_start <= '0';
+    clocks(300);
+    check_last("d0 swap begin v0", "v0 f0 d0 ");
+
     -- The largest model
     vertex_count   <= to_unsigned(MAX_VERTICES, vertex_count'length);
     triangle_count <= to_unsigned(MAX_TRIANGLES, triangle_count'length);

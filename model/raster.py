@@ -5,6 +5,8 @@ the right, y grows downwards. The centre of pixel (x, y) is at (16x + 8, 16y + 8
 """
 from dataclasses import dataclass
 
+import numpy as np
+
 WIDTH, HEIGHT = 320, 240
 
 
@@ -70,6 +72,15 @@ def fill_pixels(v0, v1, v2):
     s = setup(v0, v1, v2)
     if not s.visible:
         return []
-    return [(x, y) for y in range(s.y0, s.y1 + 1) for x in range(s.x0, s.x1 + 1)
-            if all(value + (x - s.x0) * step_x + (y - s.y0) * step_y >= 0
-                   for value, step_x, step_y in s.edges)]
+    down, right = np.mgrid[0:s.y1 - s.y0 + 1, 0:s.x1 - s.x0 + 1]
+    inside = np.ones(down.shape, bool)
+    for value, step_x, step_y in s.edges:
+        inside &= value + right * step_x + down * step_y >= 0
+    rows, columns = np.nonzero(inside)
+    return list(zip((columns + s.x0).tolist(), (rows + s.y0).tolist()))
+
+
+def pixel_lists(text):
+    """Split the output of a testbench into one list of pixels per shape."""
+    shapes = text.split("end\n")[:-1]
+    return [[tuple(map(int, line.split())) for line in shape.splitlines()] for shape in shapes]

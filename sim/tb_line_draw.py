@@ -25,10 +25,8 @@ def prepare(out):
 
 
 def check(out):
-    got = (out / "pixels.txt").read_text().splitlines()
+    got = raster.pixel_lists((out / "pixels.txt").read_text())
     assert len(got) == len(lines()), f"{len(got)} lines drawn instead of {len(lines())}"
-    for line, text in zip(lines(), got):
-        numbers = [int(word) for word in text.split()[:-1]]
-        pixels = list(zip(numbers[::2], numbers[1::2]))
+    for line, pixels in zip(lines(), got):
         expected = raster.line_pixels(*line)
         assert pixels == expected, f"line {line}: got {pixels[:8]}..., expected {expected[:8]}..."

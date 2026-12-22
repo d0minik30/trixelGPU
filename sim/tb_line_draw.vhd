@@ -55,7 +55,8 @@ begin
         x0 <= (others => '1'); y0 <= (others => '1');
         x1 <= (others => '0'); y1 <= (others => '0');
         if valid = '1' then
-          write(row, integer'image(to_integer(x)) & " " & integer'image(to_integer(y)) & " ");
+          write(row, integer'image(to_integer(x)) & " " & integer'image(to_integer(y)));
+          writeline(pixels, row);  -- one pixel per line: long lines are very slow
         end if;
         exit when done = '1';
         clocks := clocks + 1;

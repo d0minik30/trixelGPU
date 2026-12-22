@@ -31,6 +31,11 @@ package trixel_pkg is
   end record;
   type matrix_t is array (0 to 2) of vector_t;  -- three rows
 
+  -- The same after turning the model. Q4.14, because a corner may now be farther out.
+  type rotated_t is record
+    x, y, z : signed(17 downto 0);
+  end record;
+
   -- A position on the screen in 1/16 pixels: signed Q12.4. The centre of pixel
   -- (x, y) is at (16x + 8, 16y + 8). Positions may lie off the screen.
   subtype screen_t is signed(15 downto 0);

@@ -24,6 +24,13 @@ package trixel_pkg is
   -- 65,536 is a full turn, so the angle wraps around by itself.
   subtype angle_t is unsigned(15 downto 0);
 
+  -- A point or direction of the model: signed Q2.14, so 16384 means 1.0.
+  -- Axes: x to the right, y up, z towards the viewer.
+  type vector_t is record
+    x, y, z : signed(15 downto 0);
+  end record;
+  type matrix_t is array (0 to 2) of vector_t;  -- three rows
+
   -- A position on the screen in 1/16 pixels: signed Q12.4. The centre of pixel
   -- (x, y) is at (16x + 8, 16y + 8). Positions may lie off the screen.
   subtype screen_t is signed(15 downto 0);

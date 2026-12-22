@@ -3,8 +3,8 @@
 A small 3D GPU in VHDL-2008 for the Digilent Nexys A7-100T.
 The full plan, number formats and checklists are in `docs/PLAN.md`.
 
-**Current stage: 2 is finished in simulation and waits for approval. Next: 3 (lines, triangles).**
-Open from stage 2: the first Vivado run (`python tools/fpga.py --stage 2`), then the board test.
+**Current stage: 3 is finished in simulation and waits for approval. Next: 4 (spinning cube).**
+Still open: the first Vivado run (`python tools/fpga.py --stage 3`), then the board test.
 
 ## Commands
 
@@ -17,10 +17,13 @@ Open from stage 2: the first Vivado run (`python tools/fpga.py --stage 2`), then
 
 - A testbench ends with `finish_test` from `sim/tb_pkg.vhd`, otherwise it counts as failed.
 - `sim/tb_x.py` next to `sim/tb_x.vhd` can define `prepare(out)` and `check(out)`.
+- `RUNS` in `sim/tb_x.py` runs a testbench several times with different generics.
+- In testbenches, write one value per text line. Adding to one long line is very slow.
+- Compiler warnings count as failures.
 - `sim/vga_monitor.vhd` is a simulated monitor for everything that drives the VGA pins.
 - Python references for whole pictures are in `model/`.
-- Keep address arithmetic outside clocked processes. The hardware is the same and the
-  simulation about twice as fast.
+- Keep address arithmetic outside clocked processes, and update data outputs only while
+  they are valid. The simulation is much faster that way.
 - Save frames with `save_ppm` from `sim/image_pkg.vhd`, compare with `image.assert_same`.
 - Write the testbench first and watch it fail. For important checks, break the module on
   purpose once to see that the test notices.

@@ -307,25 +307,30 @@ through the VGA pins takes 3 to 4 s, the full test suite about 14 s.
 
 ### Stage 3 checklist
 
-- [ ] **3.1 Python reference** `model/raster.py` for lines and filled triangles.
+- [x] **3.1 Python reference** `model/raster.py` for lines and filled triangles.
       *Done when* its own tests show that a mesh of triangles covers every pixel exactly
       once, and that it agrees with exact point-in-triangle maths.
-- [ ] **3.2 Several runs per testbench** in the test runner, each with other settings.
+- [x] **3.2 Several runs per testbench** in the test runner, each with other settings.
       *Done when* one failing run makes the test fail.
-- [ ] **3.3 `line_draw`** and its testbench.
+- [x] **3.3 `line_draw`** and its testbench.
       *Done when* random and special lines give the same pixels as Python.
-- [ ] **3.4 `tri_setup`** and its testbench.
+- [x] **3.4 `tri_setup`** and its testbench.
       *Done when* every output equals Python for random, tiny, huge and flat triangles.
-- [ ] **3.5 `tri_raster`** and its testbench.
+- [x] **3.5 `tri_raster`** and its testbench.
       *Done when* it gives exactly the pixels of the reference, each one once.
-- [ ] **3.6 `tri_draw`** and its testbench: one triangle, filled or as wireframe.
+- [x] **3.6 `tri_draw`** and its testbench: one triangle, filled or as wireframe.
       *Done when* triangles can follow each other directly without disturbing each other.
-- [ ] **3.7 `wheel_demo`** and its testbench: a colour wheel of 12 triangles.
+- [x] **3.7 `wheel_demo`** and its testbench: a colour wheel of 12 triangles.
       *Done when* the filled and the wireframe image match Python and I looked at both.
-- [ ] **3.8 Top level** with switches for wireframe and test pattern.
+- [x] **3.8 Top level** with switches for wireframe and test pattern.
       *Done when* the simulated monitor shows all three pictures with 0 different pixels.
-- [ ] **3.9 Wrap up:** README, explanation, Vivado results if it is installed by then.
-      *Done when* the branch is pushed and you have the images.
+- [x] **3.9 Wrap up:** README, explanation, Vivado results if it is installed by then.
+      *Done when* the branch is pushed and you have the images. **Vivado is not installed yet, so its
+      results for stages 2 and 3 are still missing.**
+
+**Time per frame:** the wheel needs about 154,000 of the 1,680,000 clocks available, 9%:
+76,800 to clear the buffer and 77,000 to search the bounding boxes. The full test suite
+takes about 25 s.
 
 ## 11. Working rules
 

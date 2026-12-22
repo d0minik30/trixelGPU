@@ -1,7 +1,7 @@
 # trixel: project plan
 
 Status: **approved on 2026-12-22**, with the Vivado work moved earlier (see section 10).
-Current stage: **1**.
+Current stage: **2**.
 
 ## 1. What we are building
 
@@ -137,10 +137,10 @@ Units that take several cycles use `start` in and `done` out.
 
 | Module | Inputs | Outputs | Tested by |
 |---|---|---|---|
-| `vga_timing` | pixel enable | x, y, active, hsync, vsync, `frame_start` | every pulse width and period counted over 2 frames |
-| `test_pattern` | x, y | colour | image against Python |
+| `vga_timing` | - | `pixel_tick`, x, y, active, hsync, vsync, `frame_start` | every pulse width and period counted over 2 frames |
+| `test_pattern` | `frame_start` | frame buffer writes, `swap` (same as the renderer) | images against Python, frame that takes too long |
 | `framebuffer` | write port, read address, `swap` | pixel colour, 2 cycles later | writes never reach the visible buffer |
-| `scanout` | VGA timing, pixel colour | read address, VGA pins | the testbench acts as a monitor and rebuilds the 640x480 image from the pins |
+| `scanout` | VGA timing, pixel colour | read address, VGA pins | a simulated monitor rebuilds the 640x480 image from the pins |
 
 **Raster**
 
@@ -199,6 +199,7 @@ Switch 0 shows wireframe (this uses `line_draw`), switch 1 turns lighting off.
 |---|---|
 | `python tools/test.py` | Runs all tests. Independent testbenches run in parallel. |
 | `python tools/gif.py` | Renders the frames in simulation and makes the GIF |
+| `python tools/fpga.py --stage N` | Runs Vivado and writes the results into section 10 |
 
 Tools needed: GHDL 6.0.0 (`winget install ghdl.ghdl.ucrt64.mcode`). Python 3.11,
 numpy and Pillow are already installed.
@@ -272,6 +273,35 @@ has run, block RAM use and timing in this plan are estimates.
 simulates about 140,000 clocks per second. A cube frame is estimated at 154,000 clocks,
 so a GIF is practical. The full pipeline will be slower than this small design.
 
+### Stage 2 checklist
+
+- [x] **2.1 `vga_timing`** and its testbench.
+      *Done when* every pulse, gap and period of two full frames has exactly the
+      length the 640x480 standard asks for.
+- [x] **2.2 `test_pattern`** and its testbench: colour bars, one brightness ramp per
+      colour, a border and a moving box.
+      *Done when* the frames match Python exactly and an unfinished frame is never
+      shown.
+- [x] **2.3 Simulated monitor** in `sim/`. Like a real one, it sees only the VGA pins.
+      *Done when* it rejects a picture that is shifted by one pixel.
+- [x] **2.4 `scanout`** and its testbench.
+      *Done when* the monitor's 640x480 picture is the stored one, exactly doubled, and
+      the colour pins are black outside the picture.
+- [x] **2.5 `trixel_top`** and its testbench.
+      *Done when* the monitor shows the test pattern with 0 different pixels.
+- [x] **2.6 Pin file** `constraints/nexys_a7_100t.xdc`.
+      *Done when* a test confirms that every port has a pin and that no pin is used twice.
+- [ ] **2.7 Vivado scripts:** create the project, build the bitstream and report the
+      results.
+      *Done when* one command does it all and fills in the table above. Without Vivado
+      this stays open. **Written, but not run in Vivado yet.**
+- [x] **2.8 Wrap up:** README, explanation, steps for trying it on the board.
+      *Done when* the branch is pushed and you have the image.
+
+**Measured simulation speed:** the complete design runs at about 500,000 clocks per
+second, after moving address arithmetic out of the clocked processes. One frame seen
+through the VGA pins takes 3 to 4 s, the full test suite about 14 s.
+
 ## 11. Working rules
 
 - The `trixel/` folder in the brief is the root of this repository.
@@ -285,3 +315,4 @@ so a GIF is practical. The full pipeline will be slower than this small design.
 | Date | Change | Why |
 |---|---|---|
 | 2026-12-22 | Vivado project script and `.xdc` moved from stage 6 to the end of stage 2. Vivado reports after every stage. Stage 6 is now final board testing, timing fixes and the guide. | To test on the real board early and find synthesis or timing problems while they are small. |
+| 2026-12-22 | `vga_timing` makes its own pixel enable (`pixel_tick`). `test_pattern` draws into the frame buffer instead of straight to the screen. | Fewer signals. The board test in stage 2 then covers the real memory path, and in stage 4 the renderer replaces the pattern without other changes. |

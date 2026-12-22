@@ -86,7 +86,8 @@ class Project:
         self.work = self.build / "work"
         self.ghdl = find_ghdl()
         self.modules = [e for f in self.rtl for e in entities(f)]
-        self.testbenches = [f.stem for f in self.sim if f.stem in entities(f)]
+        self.testbenches = [f.stem for f in self.sim
+                            if f.stem.startswith("tb_") and f.stem in entities(f)]
 
     def _ghdl(self, command, *args, cwd=None):
         return subprocess.run(

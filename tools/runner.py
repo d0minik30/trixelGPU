@@ -16,6 +16,7 @@ To run a testbench several times with different generics, tb_x.py can define
 Then 'out' is build/sim/tb_x/name, so out.name tells which run it is.
 """
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -174,6 +175,19 @@ def matches(name, only):
     return not only or any(word in name for word in only)
 
 
+def read_times(build):
+    """How long everything took last time, by name. Empty if that is not known."""
+    try:
+        return json.loads((build / "times.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def longest_first(names, times):
+    """The best order for running in parallel: nobody waits for a long test at the end."""
+    return sorted(names, key=lambda name: -times.get(name, float("inf")))
+
+
 def run_suite(root, only=()):
     """Test everything that matches 'only'. Returns 0 if all passed, else 1."""
     project = Project(root)
@@ -184,15 +198,20 @@ def run_suite(root, only=()):
             results.append(missing)
             show(missing)
         with ThreadPoolExecutor(WORKERS) as pool:
-            jobs = [pool.submit(project.simulate, *run)
-                    for t in project.testbenches if matches(t, only) for run in project.runs(t)]
-            jobs += [pool.submit(project.synth, m) for m in project.modules if matches(m, only)]
+            work = {f"{t} {name}".strip(): (project.simulate, t, name, generics)
+                    for bench in project.testbenches if matches(bench, only)
+                    for t, name, generics in project.runs(bench)}
+            work.update({f"synth {m}": (project.synth, m) for m in project.modules if matches(m, only)})
+            times = read_times(project.build)
+            jobs = [pool.submit(*work[name]) for name in longest_first(work, times)]
             for job in as_completed(jobs):
                 results.append(job.result())
                 show(results[-1])
         if only and not jobs:
             results.append(Result("filter", False, detail=f"nothing matches '{' '.join(only)}'"))
             show(results[-1])
+        times.update({r.name: round(r.seconds, 2) for r in results})
+        (project.build / "times.json").write_text(json.dumps(times, indent=1))
     failed = [r.name for r in results if not r.ok]
     print(f"\n{len(results) - len(failed)} passed, {len(failed)} failed"
           + (": " + ", ".join(failed) if failed else ""))

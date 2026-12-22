@@ -115,6 +115,22 @@ class RunnerTest(unittest.TestCase):
         self.assertTrue(runner.matches("tb_ram_sdp", ["divider", "ram"]))
         self.assertFalse(runner.matches("tb_ram_sdp", ["divider", "project"]))
 
+    def test_longest_run_starts_first(self):
+        # Runs without a known time could be long, so they start before all others.
+        times = {"tb_a": 1.5, "tb_b fast": 0.2, "tb_b slow": 30.0}
+        names = ["tb_a", "tb_b fast", "tb_b slow", "tb_new"]
+        self.assertEqual(runner.longest_first(names, times), ["tb_new", "tb_b slow", "tb_a", "tb_b fast"])
+
+    def test_times_are_remembered(self):
+        self.run_suite()
+        times = runner.read_times(self.root / "build")
+        self.assertIn("tb_inverter", times)
+        self.assertGreater(times["tb_inverter"], 0)
+        (self.root / "build/times.json").write_text("broken")
+        self.assertEqual(runner.read_times(self.root / "build"), {})
+        code, out = self.run_suite()
+        self.assertEqual(code, 0, out)
+
     def test_filter_that_matches_nothing_fails(self):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             code = runner.run_suite(self.root, ["invertre"])

@@ -1,7 +1,7 @@
 # trixel: project plan
 
 Status: **approved on 2026-12-22**, with the Vivado work moved earlier (see section 10).
-Current stage: **4**.
+Current stage: **5**.
 
 ## 1. What we are building
 
@@ -175,11 +175,11 @@ Units that take several cycles use `start` in and `done` out.
 
 | Module | Inputs | Outputs | Tested by |
 |---|---|---|---|
-| `lighting` | rotated normal, colour | shaded colour | facing the light, sideways, facing away |
+| `lighting` | `start`, turned normal, colour, on/off | shaded colour, `done` | facing the light, sideways, facing away, normals that are too long, switched off |
 | `debounce` | raw button | clean level, press pulse | bouncing input, short glitches |
-| `anim_ctrl` | button presses, `frame_start` | pitch, yaw, mode | each button, pause, angle wrap-around |
-| `fps_counter` | frame-finished pulse | 3 digits | known frame rates, 0, maximum |
-| `text_overlay` | x, y, digits | text pixel on/off | image against Python |
+| `anim_ctrl` | button presses, `frame_start` | pitch, yaw | each button, highest speed, pause, angle wrap-around |
+| `fps_counter` | a pulse for every new picture | 2 digits | known frame rates, 0, more than 99 |
+| `text_overlay` | x, y, 2 digits | text pixel on/off | every number from 0 to 99 as an image against Python |
 
 **Board**
 
@@ -187,9 +187,9 @@ Units that take several cycles use `start` in and `done` out.
 |---|---|---|---|
 | `trixel_top` | 100 MHz clock, reset, 5 buttons, 3 switches | VGA pins | one full frame captured from the VGA pins. Starts in stage 2 with the test pattern and grows each stage. |
 
-**Controls:** up/down and left/right change the two spin speeds, centre pauses.
-Switch 0 shows wireframe (this uses `line_draw`), switch 1 shows the test pattern,
-switch 2 turns lighting off.
+**Controls:** each arrow button pushes the front of the model a bit faster in its
+direction, centre pauses. Switch 0 shows wireframe (this uses `line_draw`), switch 1 shows
+the test pattern, switch 2 turns lighting off.
 
 ## 8. How we test
 
@@ -371,6 +371,35 @@ takes about 25 s.
 model file is found (the setting `MODEL` in `vivado/create_project.tcl`), and that the big
 memories really became block RAM.
 
+### Stage 5 checklist
+
+- [ ] **5.1 Python reference** for lighting.
+      *Done when* its brightness agrees with ordinary floating-point maths, and I looked at
+      the lit cube from several sides.
+- [ ] **5.2 `lighting`** and its testbench.
+      *Done when* random and special triangles get the same colour as in Python.
+- [ ] **5.3 Renderer with lighting,** which can be switched off.
+      *Done when* full frames of two models match Python, lit and unlit.
+- [ ] **5.4 `fps_counter`** and its testbench.
+      *Done when* it shows known frame rates, also 0, and stops at 99.
+- [ ] **5.5 `text_overlay`** and its testbench.
+      *Done when* all numbers from 0 to 99 match Python and I can read them.
+- [ ] **5.6 `debounce`** and its testbench.
+      *Done when* a bouncing button gives exactly one press and a short glitch gives none.
+- [ ] **5.7 `anim_ctrl`** and its testbench.
+      *Done when* every button does what section 7 says.
+- [ ] **5.8 Top level** with buttons, switch 2 and the frame rate on the screen, and the
+      new pins in the `.xdc`.
+      *Done when* the simulated monitor shows the effect of every button and switch with 0
+      different pixels.
+- [ ] **5.9 Frame rate** of the complete design.
+      *Done when* one whole second was simulated and I have read the number on the simulated
+      monitor. Takes minutes, so it is done once and is not part of the tests.
+- [ ] **5.10 GIF** of the lit cube with its frame rate.
+      *Done when* `python tools/gif.py` makes it and I looked at it.
+- [ ] **5.11 Wrap up:** README, explanation, Vivado results if it is installed by then.
+      *Done when* the branch is pushed and you have the GIF.
+
 ## 11. Working rules
 
 - The `trixel/` folder in the brief is the root of this repository.
@@ -392,3 +421,6 @@ memories really became block RAM.
 | 2026-12-22 | New modules `depth_setup` and `tri_fetch`. `wheel_demo` is gone. | One job per module. The wheel only existed to try out the triangles before the 3D part was ready. |
 | 2026-12-22 | A frame during which the model changed is never shown. | It could be a mixture of two models. |
 | 2026-12-22 | Second test model `assets/star.obj`. | A cube looks right even without a depth test, because its hidden sides are skipped anyway. |
+| 2026-12-22 | The frame rate has 2 digits instead of 3. | The screen shows 59.52 pictures per second, so it can never be higher. |
+| 2026-12-22 | `anim_ctrl` only controls the angles. | The modes come straight from the switches. |
+| 2026-12-22 | No frame rate over the test pattern, and wireframe lines are not lit. | The pattern must stay exactly as it is to find cable problems. A line has no side that light could fall on. |

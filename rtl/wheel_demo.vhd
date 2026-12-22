@@ -56,7 +56,10 @@ architecture rtl of wheel_demo is
   signal start, valid, done : std_logic;
   signal x : pixel_x_t;
   signal y : pixel_y_t;
+  signal pixel_addr : pixel_addr_t;
 begin
+  pixel_addr <= pixel_address(x, y);
+
   corners(0) <= (x => to_signed(CENTER_X, screen_t'length), y => to_signed(CENTER_Y, screen_t'length));
   corners(1) <= rim_point(index);
   corners(2) <= rim_point(index + 1) when index < TRIANGLES - 1 else rim_point(0);
@@ -69,10 +72,12 @@ begin
   process (clk)
   begin
     if rising_edge(clk) then
-      swap  <= '0';
-      we    <= valid;
-      waddr <= pixel_address(x, y);
-      wdata <= COLORS(index);
+      swap <= '0';
+      we   <= valid;
+      if valid = '1' then
+        waddr <= pixel_addr;
+        wdata <= COLORS(index);
+      end if;
 
       case state is
         when IDLE =>

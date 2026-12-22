@@ -67,7 +67,8 @@ begin
 
   drawing : entity work.tri_draw
     port map (clk => clk, rst => rst, start => start, wireframe => wire_mode,
-              corners => corners, valid => valid, x => x, y => y, done => done);
+              corners => corners, depths => (others => x"8000"), valid => valid, x => x, y => y,
+              depth => open, done => done);
 
   process (clk)
   begin

@@ -17,15 +17,18 @@ architecture sim of tb_tri_draw is
   signal start     : std_logic := '0';
   signal wireframe : std_logic := '0';
   signal corners   : corners_t := NOWHERE;
+  signal depths    : depths_t := (others => x"0000");
   signal valid, done : std_logic;
   signal x : pixel_x_t;
   signal y : pixel_y_t;
+  signal depth : depth_t;
 begin
   clk <= not clk after CLK_PERIOD / 2;
 
   dut : entity work.tri_draw
     port map (clk => clk, rst => rst, start => start, wireframe => wireframe,
-              corners => corners, valid => valid, x => x, y => y, done => done);
+              corners => corners, depths => depths, valid => valid, x => x, y => y,
+              depth => depth, done => done);
 
   stimulus : process
     file triangles : text open read_mode is "triangles.txt";
@@ -50,6 +53,10 @@ begin
         read(row, b);
         corners(i) <= (x => to_signed(a, 16), y => to_signed(b, 16));
       end loop;
+      for i in 0 to 2 loop
+        read(row, a);
+        depths(i) <= to_unsigned(a, 16);
+      end loop;
       start  <= '1';
       clocks := 0;
       loop
@@ -57,9 +64,11 @@ begin
         -- The inputs only have to be valid together with start.
         start     <= '0';
         corners   <= NOWHERE;
+        depths    <= (others => x"0000");
         wireframe <= not wireframe;
         if valid = '1' then
-          write(row, integer'image(to_integer(x)) & " " & integer'image(to_integer(y)));
+          write(row, integer'image(to_integer(x)) & " " & integer'image(to_integer(y))
+                & " " & integer'image(to_integer(depth)));
           writeline(pixels, row);
         end if;
         exit when done = '1';

@@ -55,3 +55,65 @@ needs a vendor IP core.
 
 **What happens if you read and write the same address in the same clock?** The RAM gives
 the old value. The testbench checks this, because the depth buffer will depend on it.
+
+## Stage 2: getting the picture onto a screen
+
+### How VGA works
+
+VGA has no addresses and no "here is pixel 5". The board sends one colour after the
+other, line by line, and the monitor must know when a new line and a new picture begin.
+Two extra wires tell it: a short pulse on **hsync** for every line, and one on **vsync**
+for every picture.
+
+Around the visible picture there are gaps in which nothing is shown. Old tube screens
+needed them to move the beam back. So a line is 800 pixels long, of which 640 are
+visible, and a picture has 525 lines, of which 480 are visible. `vga_timing.vhd` is just
+two counters, 0 to 799 and 0 to 524, and everything else follows from them.
+
+### One clock instead of two
+
+VGA needs 25 million pixels per second, the board clock runs at 100 MHz. Instead of
+making a second clock, everything runs at 100 MHz and the VGA part takes a step only in
+every fourth clock (`pixel_tick`). With one clock there is no signal that crosses from
+one clock to another, which is a classic source of rare and hard-to-find errors.
+
+The price is 59.52 instead of 59.94 pictures per second. Monitors normally accept that.
+
+### Showing a small picture on a big screen
+
+The stored picture is 320x240, the screen 640x480. So each stored pixel covers a 2x2
+square. In hardware this costs nothing: drop the lowest bit of x and y.
+
+### Keeping the colour and the sync together
+
+Fetching a colour from the frame buffer takes time: one clock for the address, two for
+the frame buffer, one for the output register. That is four clocks, exactly one pixel. So
+every colour comes out one pixel late. The sync signals are held back by one pixel as
+well, and nobody notices.
+
+### When the buffers are swapped
+
+At `frame_start`, the moment after the last visible line. The screen shows nothing then,
+so the change cannot be seen. If the next picture is not finished yet, there is no swap
+and the old one stays for another round.
+
+### How we know it is right
+
+The testbench contains a **simulated monitor**. It does what a real one does: it waits for
+the sync pulses and then samples the colour wires every 40 ns. It knows nothing about the
+design. The picture it receives is compared with Python, and all 307,200 pixels match.
+A colour that is just one pixel late makes the test fail.
+
+### Questions you might get
+
+**Why a clock enable and not a divided clock?** A clock made from logic uses ordinary wires,
+arrives at different times in different places, and creates a second clock domain. An
+enable keeps every register on the same clean clock.
+
+**Why must the colour be black in the gaps?** Monitors measure their black level there.
+Colour in the gap makes the whole picture too dark or tinted.
+
+**What does the test pattern prove on the real board?** The bars show swapped colour wires,
+the ramps show a broken bit within a colour, the border shows a shifted picture, and the
+moving box shows that both buffers and the swap work. The pattern goes through the same
+frame buffer that the 3D renderer will use.

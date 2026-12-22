@@ -10,6 +10,10 @@ If sim/tb_x.py exists next to sim/tb_x.vhd, its functions are called too:
   prepare(out)  before the simulation, to write input files
   check(out)    after it, to compare the results; it raises if they are wrong
 'out' is the folder the simulation runs in: build/sim/tb_x.
+
+To run a testbench several times with different generics, tb_x.py can define
+  RUNS = {"name": {"GENERIC": value}, ...}
+Then 'out' is build/sim/tb_x/name, so out.name tells which run it is.
 """
 import importlib.util
 import os
@@ -112,10 +116,15 @@ class Project:
         return Result(f"synth {module}", run.returncode == 0, time.time() - start,
                       "" if run.returncode == 0 else run.stdout)
 
-    def simulate(self, testbench, generics=None, out=None):
+    def runs(self, testbench):
+        """The runs of a testbench: (testbench, name of the run, generics)."""
+        runs = getattr(self._load_partner(testbench), "RUNS", {"": {}})
+        return [(testbench, name, generics) for name, generics in runs.items()]
+
+    def simulate(self, testbench, run_name="", generics=None):
         """Run one testbench inside its own folder and return its result."""
         start = time.time()
-        out = out or self.build / "sim" / testbench
+        out = self.build / "sim" / testbench / run_name
         shutil.rmtree(out, ignore_errors=True)  # old results must not pass a new test
         out.mkdir(parents=True, exist_ok=True)
         try:
@@ -131,16 +140,19 @@ class Project:
             log, ok = f"stopped after {TIMEOUT_S} s", False
         except Exception as error:  # a failed check in the Python partner
             log, ok = f"{type(error).__name__}: {error}", False
-        return Result(testbench, ok, time.time() - start, log)
+        return Result(f"{testbench} {run_name}".strip(), ok, time.time() - start, log)
+
+    def _load_partner(self, testbench):
+        path = self.root / "sim" / f"{testbench}.py"
+        if not path.exists():
+            return None
+        spec = importlib.util.spec_from_file_location(testbench, path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
 
     def _partner(self, testbench, function, out):
-        path = self.root / "sim" / f"{testbench}.py"
-        if path.exists():
-            spec = importlib.util.spec_from_file_location(testbench, path)
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            if hasattr(module, function):
-                getattr(module, function)(out)
+        getattr(self._load_partner(testbench), function, lambda out: None)(out)
 
 
 def show(result):
@@ -159,7 +171,8 @@ def run_suite(root, only=""):
             results.append(missing)
             show(missing)
         with ThreadPoolExecutor(WORKERS) as pool:
-            jobs = [pool.submit(project.simulate, t) for t in project.testbenches if only in t]
+            jobs = [pool.submit(project.simulate, *run)
+                    for t in project.testbenches if only in t for run in project.runs(t)]
             jobs += [pool.submit(project.synth, m) for m in project.modules if only in m]
             for job in as_completed(jobs):
                 results.append(job.result())

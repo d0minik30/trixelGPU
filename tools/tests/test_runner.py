@@ -109,6 +109,21 @@ class RunnerTest(unittest.TestCase):
                    "def check(out):\n    raise AssertionError('3 pixels differ')\n")
         self.assert_fails_with("3 pixels differ")
 
+    def test_several_runs_with_different_generics(self):
+        self.write("sim/tb_inverter.vhd",
+                   TB.format(body="check(LEVEL < 3, \"level is too high\"); finish_test;")
+                   .replace("tb_inverter is end", "tb_inverter is generic (LEVEL : integer := 0); end"))
+        self.write("sim/tb_inverter.py",
+                   "RUNS = {'low': {'LEVEL': 1}, 'high': {'LEVEL': 3}}\n"
+                   "def prepare(out):\n    (out / out.name).write_text('')\n")
+        code, out = self.run_suite()
+        self.assertEqual(code, 1, out)
+        self.assertIn("PASS  tb_inverter low", out)
+        self.assertIn("FAIL  tb_inverter high", out)
+        self.assertIn("level is too high", out)
+        for name in ("low", "high"):
+            self.assertTrue((self.root / "build/sim/tb_inverter" / name / name).exists())
+
     def test_output_of_an_earlier_run_is_not_reused(self):
         old = self.root / "build" / "sim" / "tb_inverter" / "frame.ppm"
         old.parent.mkdir(parents=True)

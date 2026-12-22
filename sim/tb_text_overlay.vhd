@@ -1,5 +1,5 @@
 -- Scans the text pixel by pixel, for all numbers from 0 to 99, and saves two images.
--- tb_text_overlay.py compares them with Python.
+-- tb_text_overlay.py compares them with Python, and tools/gif.py uses the second one.
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
@@ -8,6 +8,9 @@ use work.tb_pkg.all;
 use work.image_pkg.all;
 
 entity tb_text_overlay is
+  generic (
+    NUMBER : natural := 60  -- the one on the whole screen
+  );
 end entity;
 
 architecture sim of tb_text_overlay is
@@ -38,20 +41,20 @@ begin
       color := x"FFF" when text_on = '1' else x"000";
     end procedure;
   begin
-    for number in 0 to 99 loop
-      tens <= to_unsigned(number / 10, 4);
-      ones <= to_unsigned(number mod 10, 4);
+    for i in 0 to 99 loop
+      tens <= to_unsigned(i / 10, 4);
+      ones <= to_unsigned(i mod 10, 4);
       for row in 0 to FIELD_H - 1 loop
         for column in 0 to FIELD_W - 1 loop
           look_at(column, row);
-          numbers(((number / 10 * FIELD_H + row) * 10 + number mod 10) * FIELD_W + column) := color;
+          numbers(((i / 10 * FIELD_H + row) * 10 + i mod 10) * FIELD_W + column) := color;
         end loop;
       end loop;
     end loop;
     save_ppm("numbers.ppm", numbers, 10 * FIELD_W);
 
-    tens <= to_unsigned(6, 4);
-    ones <= to_unsigned(0, 4);
+    tens <= to_unsigned(NUMBER / 10, 4);
+    ones <= to_unsigned(NUMBER mod 10, 4);
     for row in 0 to SCREEN_H - 1 loop
       for column in 0 to SCREEN_W - 1 loop
         look_at(column, row);

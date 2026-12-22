@@ -1,0 +1,13 @@
+# One colour per side of the cube (red green blue, 0 to 1)
+newmtl red
+Kd 0.93 0.20 0.20
+newmtl orange
+Kd 1.00 0.60 0.07
+newmtl yellow
+Kd 1.00 0.87 0.20
+newmtl green
+Kd 0.20 0.73 0.33
+newmtl blue
+Kd 0.20 0.40 0.93
+newmtl purple
+Kd 0.67 0.27 0.87

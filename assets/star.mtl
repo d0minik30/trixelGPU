@@ -1,0 +1,16 @@
+newmtl orange1
+Kd 1.00 0.80 0.27
+newmtl orange2
+Kd 1.00 0.60 0.13
+newmtl orange3
+Kd 0.93 0.40 0.07
+newmtl orange4
+Kd 0.73 0.27 0.07
+newmtl blue1
+Kd 0.53 0.87 1.00
+newmtl blue2
+Kd 0.27 0.67 1.00
+newmtl blue3
+Kd 0.13 0.47 0.93
+newmtl blue4
+Kd 0.07 0.27 0.67

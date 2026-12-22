@@ -1,28 +1,38 @@
 """Run all tests:  python tools/test.py
 
-Give part of a name to run only the matching ones:  python tools/test.py framebuffer
+Give part of a name to run only the matching VHDL ones:  python tools/test.py framebuffer
 """
+import subprocess
 import sys
-import unittest
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
-sys.path[:0] = [str(TOOLS), str(TOOLS.parent / "model")]
+PATHS = [str(TOOLS), str(TOOLS.parent / "model")]
+sys.path[:0] = PATHS
 sys.dont_write_bytecode = True
 
 import runner  # noqa: E402
 
 
+def start_python_tests():
+    code = (f"import sys, unittest; sys.path[:0] = {PATHS!r}; "
+            f"unittest.main(module=None, argv=['', 'discover', '-s', {str(TOOLS / 'tests')!r}, "
+            f"'-t', {str(TOOLS)!r}])")
+    return subprocess.Popen([sys.executable, "-B", "-c", code], stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")
+
+
 def main():
     only = sys.argv[1] if len(sys.argv) > 1 else ""
-    tools_ok = True
-    if not only:
-        print("Python tools:", flush=True)
-        suite = unittest.defaultTestLoader.discover(str(TOOLS / "tests"), top_level_dir=str(TOOLS))
-        tools_ok = unittest.TextTestRunner(sys.stdout, verbosity=0).run(suite).wasSuccessful()
-        print("\nVHDL:", flush=True)
-    vhdl_code = runner.run_suite(TOOLS.parent, only)
-    return 0 if tools_ok and vhdl_code == 0 else 1
+    # The Python tests do not depend on the VHDL ones, so both run at the same time.
+    python_tests = None if only else start_python_tests()
+    code = runner.run_suite(TOOLS.parent, only)
+    if python_tests:
+        output, _ = python_tests.communicate()
+        ok = python_tests.returncode == 0
+        print("\nPython tests: " + (output.strip().splitlines()[-3] if ok else "FAILED\n" + output))
+        code = code or (0 if ok else 1)
+    return code
 
 
 if __name__ == "__main__":

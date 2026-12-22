@@ -1,7 +1,7 @@
 # trixel: project plan
 
 Status: **approved on 2026-12-22**, with the Vivado work moved earlier (see section 10).
-Current stage: **2**.
+Current stage: **3**.
 
 ## 1. What we are building
 
@@ -146,9 +146,11 @@ Units that take several cycles use `start` in and `done` out.
 
 | Module | Inputs | Outputs | Tested by |
 |---|---|---|---|
-| `line_draw` | `start`, two end points | pixel x, y, valid, `done` | all 8 directions, single point, off-screen parts |
-| `tri_setup` | `start`, 3 projected vertices | bounding box, edge values, depth slopes, skip flag, `done` | random triangles against Python, zero area, facing away |
-| `tri_raster` | `start`, setup values | pixel x, y, depth, valid, `done` | shared edges have no gaps and no double pixels, thin and off-screen triangles |
+| `line_draw` | `start`, two end points | pixel x, y, valid, `done` | all 8 directions, single point, off-screen parts, same pixels in both directions |
+| `tri_setup` | `start`, 3 projected vertices | bounding box, edge values, skip flag, `done`; depth slopes from stage 4 | random triangles against Python, zero area, facing away |
+| `tri_raster` | `start`, setup values | pixel x, y, valid, `done`; depth from stage 4 | shared edges have no gaps and no double pixels, thin and off-screen triangles |
+| `tri_draw` | `start`, 3 projected vertices, wireframe | pixel x, y, valid, `done` | filled and wireframe, one triangle right after the other |
+| `wheel_demo` | `frame_start`, wireframe | frame buffer writes, `swap` (same as the renderer) | images against Python. Only until stage 4 |
 | `depth_test` | pixel x, y, depth, colour; `clear` | frame buffer writes, `clear_done` | near over far, far over near, equal depth, back-to-back pixels |
 
 **Geometry**
@@ -177,10 +179,11 @@ Units that take several cycles use `start` in and `done` out.
 
 | Module | Inputs | Outputs | Tested by |
 |---|---|---|---|
-| `trixel_top` | 100 MHz clock, reset, 5 buttons, 2 switches | VGA pins | one full frame captured from the VGA pins. Starts in stage 2 with the test pattern and grows each stage. |
+| `trixel_top` | 100 MHz clock, reset, 5 buttons, 3 switches | VGA pins | one full frame captured from the VGA pins. Starts in stage 2 with the test pattern and grows each stage. |
 
 **Controls:** up/down and left/right change the two spin speeds, centre pauses.
-Switch 0 shows wireframe (this uses `line_draw`), switch 1 turns lighting off.
+Switch 0 shows wireframe (this uses `line_draw`), switch 1 shows the test pattern,
+switch 2 turns lighting off.
 
 ## 8. How we test
 
@@ -302,6 +305,33 @@ so a GIF is practical. The full pipeline will be slower than this small design.
 second, after moving address arithmetic out of the clocked processes. One frame seen
 through the VGA pins takes 3 to 4 s, the full test suite about 14 s.
 
+### Stage 3 checklist
+
+- [x] **3.1 Python reference** `model/raster.py` for lines and filled triangles.
+      *Done when* its own tests show that a mesh of triangles covers every pixel exactly
+      once, and that it agrees with exact point-in-triangle maths.
+- [x] **3.2 Several runs per testbench** in the test runner, each with other settings.
+      *Done when* one failing run makes the test fail.
+- [x] **3.3 `line_draw`** and its testbench.
+      *Done when* random and special lines give the same pixels as Python.
+- [x] **3.4 `tri_setup`** and its testbench.
+      *Done when* every output equals Python for random, tiny, huge and flat triangles.
+- [x] **3.5 `tri_raster`** and its testbench.
+      *Done when* it gives exactly the pixels of the reference, each one once.
+- [x] **3.6 `tri_draw`** and its testbench: one triangle, filled or as wireframe.
+      *Done when* triangles can follow each other directly without disturbing each other.
+- [x] **3.7 `wheel_demo`** and its testbench: a colour wheel of 12 triangles.
+      *Done when* the filled and the wireframe image match Python and I looked at both.
+- [x] **3.8 Top level** with switches for wireframe and test pattern.
+      *Done when* the simulated monitor shows all three pictures with 0 different pixels.
+- [x] **3.9 Wrap up:** README, explanation, Vivado results if it is installed by then.
+      *Done when* the branch is pushed and you have the images. **Vivado is not installed yet, so its
+      results for stages 2 and 3 are still missing.**
+
+**Time per frame:** the wheel needs about 154,000 of the 1,680,000 clocks available, 9%:
+76,800 to clear the buffer and 77,000 to search the bounding boxes. The full test suite
+takes about 25 s.
+
 ## 11. Working rules
 
 - The `trixel/` folder in the brief is the root of this repository.
@@ -316,3 +346,6 @@ through the VGA pins takes 3 to 4 s, the full test suite about 14 s.
 |---|---|---|
 | 2026-12-22 | Vivado project script and `.xdc` moved from stage 6 to the end of stage 2. Vivado reports after every stage. Stage 6 is now final board testing, timing fixes and the guide. | To test on the real board early and find synthesis or timing problems while they are small. |
 | 2026-12-22 | `vga_timing` makes its own pixel enable (`pixel_tick`). `test_pattern` draws into the frame buffer instead of straight to the screen. | Fewer signals. The board test in stage 2 then covers the real memory path, and in stage 4 the renderer replaces the pattern without other changes. |
+| 2026-12-22 | Depth slopes and `divider` moved from stage 3 to stage 4. | They are only needed for the depth test, and can be tested together with it. |
+| 2026-12-22 | New modules `tri_draw` and `wheel_demo`. | `tri_draw` hides the choice between filled and wireframe. The demo puts the triangle hardware on the board one stage earlier, so Vivado can report its size and timing. |
+| 2026-12-22 | Switch 1 shows the test pattern, lighting moves to switch 2. | The pattern could not be tried on the real board yet, and stays useful for finding cable problems. |

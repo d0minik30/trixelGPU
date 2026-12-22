@@ -39,15 +39,9 @@ entity scanout is
 end entity;
 
 architecture rtl of scanout is
-  signal row     : unsigned(7 downto 0);
-  signal col     : unsigned(8 downto 0);
   signal address : pixel_addr_t;
 begin
-  row <= y(8 downto 1);  -- 0..239 while active
-  col <= x(9 downto 1);  -- 0..319 while active
-
-  -- row * 320 + col, using 320 = 256 + 64
-  address <= resize(row & x"00", address'length) + (row & "000000") + col;
+  address <= pixel_address(x => x(9 downto 1), y => y(8 downto 1));
 
   process (clk)
   begin

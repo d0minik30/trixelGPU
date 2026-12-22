@@ -199,6 +199,7 @@ Switch 0 shows wireframe (this uses `line_draw`), switch 1 turns lighting off.
 |---|---|
 | `python tools/test.py` | Runs all tests. Independent testbenches run in parallel. |
 | `python tools/gif.py` | Renders the frames in simulation and makes the GIF |
+| `python tools/fpga.py --stage N` | Runs Vivado and writes the results into section 10 |
 
 Tools needed: GHDL 6.0.0 (`winget install ghdl.ghdl.ucrt64.mcode`). Python 3.11,
 numpy and Pillow are already installed.
@@ -274,28 +275,32 @@ so a GIF is practical. The full pipeline will be slower than this small design.
 
 ### Stage 2 checklist
 
-- [ ] **2.1 `vga_timing`** and its testbench.
+- [x] **2.1 `vga_timing`** and its testbench.
       *Done when* every pulse, gap and period of two full frames has exactly the
       length the 640x480 standard asks for.
-- [ ] **2.2 `test_pattern`** and its testbench: colour bars, one brightness ramp per
+- [x] **2.2 `test_pattern`** and its testbench: colour bars, one brightness ramp per
       colour, a border and a moving box.
       *Done when* the frames match Python exactly and an unfinished frame is never
       shown.
-- [ ] **2.3 Simulated monitor** in `sim/`. Like a real one, it sees only the VGA pins.
+- [x] **2.3 Simulated monitor** in `sim/`. Like a real one, it sees only the VGA pins.
       *Done when* it rejects a picture that is shifted by one pixel.
-- [ ] **2.4 `scanout`** and its testbench.
+- [x] **2.4 `scanout`** and its testbench.
       *Done when* the monitor's 640x480 picture is the stored one, exactly doubled, and
       the colour pins are black outside the picture.
-- [ ] **2.5 `trixel_top`** and its testbench.
+- [x] **2.5 `trixel_top`** and its testbench.
       *Done when* the monitor shows the test pattern with 0 different pixels.
-- [ ] **2.6 Pin file** `constraints/nexys_a7_100t.xdc`.
+- [x] **2.6 Pin file** `constraints/nexys_a7_100t.xdc`.
       *Done when* a test confirms that every port has a pin and that no pin is used twice.
 - [ ] **2.7 Vivado scripts:** create the project, build the bitstream and report the
       results.
       *Done when* one command does it all and fills in the table above. Without Vivado
-      this stays open.
-- [ ] **2.8 Wrap up:** README, explanation, steps for trying it on the board.
+      this stays open. **Written, but not run in Vivado yet.**
+- [x] **2.8 Wrap up:** README, explanation, steps for trying it on the board.
       *Done when* the branch is pushed and you have the image.
+
+**Measured simulation speed:** the complete design runs at about 500,000 clocks per
+second, after moving address arithmetic out of the clocked processes. One frame seen
+through the VGA pins takes 3 to 4 s, the full test suite about 14 s.
 
 ## 11. Working rules
 

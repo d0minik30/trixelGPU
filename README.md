@@ -4,10 +4,10 @@ A small 3D GPU written in VHDL-2008 for the Digilent Nexys A7-100T. The goal is 
 lit 3D cube spinning in real time over VGA, drawn entirely by the FPGA: no
 processor, no vendor IP.
 
-![Test pattern, rebuilt from the simulated VGA pins](docs/images/stage2-vga.png)
+![Colour wheel, filled and as wireframe](docs/images/stage3-triangles.png)
 
-*Stage 2: the complete design in simulation. A simulated monitor rebuilt this 640x480
-picture from the VGA pins alone. All 307,200 pixels match the Python reference.*
+*Stage 3: twelve triangles, filled and as wireframe. A simulated monitor rebuilt both
+640x480 pictures from the VGA pins alone. Every pixel matches the Python reference.*
 
 ## Pipeline
 
@@ -20,7 +20,7 @@ flowchart LR
   Z --> B[Double frame buffer<br/>320x240, 12-bit]
   B --> V[VGA scan-out<br/>640x480]
   classDef done fill:#1a7f37,color:#fff,stroke:#1a7f37
-  class B,V done
+  class F,B,V done
 ```
 
 Green parts are built and tested. The others are planned.
@@ -31,8 +31,8 @@ Green parts are built and tested. The others are planned.
 |---|---|
 | 1. Simulator setup, frame buffer, saving frames | done |
 | 2. VGA timing, test pattern, Vivado project | done in simulation, Vivado run pending |
-| 3. Lines and filled triangles | next |
-| 4. Spinning cube | |
+| 3. Lines and filled triangles | done in simulation, Vivado run pending |
+| 4. Spinning cube | next |
 | 5. Lighting, FPS counter, buttons | |
 | 6. Final board work | |
 
@@ -60,6 +60,8 @@ See the [board guide](docs/board-guide.md).
 - Every module has a self-checking testbench. The test command fails if one is missing.
 - Testbenches save frames as images, and Python compares them pixel by pixel. The
   only accepted result is 0 different pixels.
+- The Python reference is tested as well. A shaken mesh of 60 triangles must cover all
+  76,800 pixels exactly once: no gaps, no pixel drawn twice.
 - The top level is tested through its pins only. A simulated monitor locks onto the sync
   pulses and samples the colours by time, like a real screen.
 - GHDL synthesizes every module, which catches latches, double drivers and other code

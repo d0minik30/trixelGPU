@@ -15,7 +15,7 @@ Not tried on a real board yet. The steps will be corrected after the first test.
 2. Build the bitstream:
 
    ```powershell
-   python tools/fpga.py --stage 2
+   python tools/fpga.py --stage 3
    ```
 
    It ends with the block RAM, DSP and LUT use, and with whether 100 MHz is reached.
@@ -31,11 +31,22 @@ Not tried on a real board yet. The steps will be corrected after the first test.
 To look around in Vivado itself, run `python tools/fpga.py project` and open
 `build/vivado/trixel.xpr`.
 
-## What you should see (stage 2)
+## What you should see
+
+| Switch | Picture |
+|---|---|
+| all down | the colour wheel, filled |
+| 0 up | the colour wheel as wireframe |
+| 1 up | the test pattern |
+
+![Colour wheel, filled and as wireframe](images/stage3-triangles.png)
+
+If the wheel looks wrong, look at the test pattern first. It shows whether the cable, the
+colours and the timing are right.
 
 ![Test pattern](images/stage2-vga.png)
 
-A small box moves to the right, one pixel per frame, and needs about 5 seconds to cross
+In the test pattern, a small box moves to the right, one pixel per frame, and needs about 5 seconds to cross
 the screen. The red CPU RESET button restarts it.
 
 | What you see | Likely cause |

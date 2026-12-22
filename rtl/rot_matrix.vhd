@@ -50,10 +50,10 @@ begin
   process (clk)
   begin
     if rising_edge(clk) then
-      done    <= '0';
-      product <= a * b;
+      done <= '0';
 
       if running = '1' then
+        product <= a * b;
         step <= step + 1 when step < 6 else 0;
         case step is
           when 0 =>  -- the table shows the pitch now

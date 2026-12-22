@@ -73,9 +73,12 @@ begin
   process (clk)
   begin
     if rising_edge(clk) then
-      done     <= '0';
-      product1 <= a1 * b1;
-      product2 <= a2 * b2;
+      done <= '0';
+      -- One clock after each LOAD state
+      if state = LOAD_Y or state = KEEP_X or state = MULTIPLY_VALUE then
+        product1 <= a1 * b1;
+        product2 <= a2 * b2;
+      end if;
 
       case state is
         when IDLE =>

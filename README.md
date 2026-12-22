@@ -7,26 +7,30 @@ processor, no vendor IP.
 ![Spinning cube](docs/images/cube.gif)
 
 *Drawn by the simulated hardware, not by Python. All 150 frames match the Python
-reference on every pixel. Lighting follows in stage 5.*
+reference on every pixel. The GIF plays at 25 pictures per second, the design makes 59.5.*
 
-At 100 MHz a cube frame takes at most 156,000 clock cycles, 9% of the time between two
+At 100 MHz a cube frame takes at most 156,500 clock cycles, 9% of the time between two
 screen refreshes.
 
 ## Pipeline
 
 ```mermaid
 flowchart LR
+  C[Buttons<br/>spin speed] --> R
   M[Model memory<br/>vertices, triangles, colours] --> R[Rotate]
+  R --> L[Light<br/>one brightness per triangle]
+  L --> F
   R --> P[Project<br/>3D to 2D]
   P --> F[Fill triangles]
   F --> Z[Depth test]
   Z --> B[Double frame buffer<br/>320x240, 12-bit]
   B --> V[VGA scan-out<br/>640x480]
+  T[Frame rate<br/>as text] --> V
   classDef done fill:#1a7f37,color:#fff,stroke:#1a7f37
-  class M,R,P,F,Z,B,V done
+  class C,M,R,L,P,F,Z,B,T,V done
 ```
 
-Green parts are built and tested in simulation. Lighting is still to come.
+Everything is built and tested in simulation. The real board follows in stage 6.
 
 The cube is not built into the hardware. The model comes from `assets/cube.obj` and is
 stored in a memory that can be rewritten while the design runs.
@@ -39,8 +43,8 @@ stored in a memory that can be rewritten while the design runs.
 | 2. VGA timing, test pattern, Vivado project | done in simulation, Vivado run pending |
 | 3. Lines and filled triangles | done in simulation, Vivado run pending |
 | 4. Spinning cube | done in simulation, Vivado run pending |
-| 5. Lighting, FPS counter, buttons | next |
-| 6. Final board work | |
+| 5. Lighting, FPS counter, buttons | done in simulation, Vivado run pending |
+| 6. Final board work | next |
 
 ## Run it
 

@@ -328,3 +328,104 @@ time: preparing a visible triangle takes about 130 clocks, plus one per pixel of
 
 **What would you do about the time for clearing?** Clear several pixels per clock with a
 wider memory, or remember per screen tile that it is empty.
+
+## Stage 5: light, frame rate and buttons
+
+### Why light makes it look 3D
+
+Without light, every side of the cube has the same flat colour from everywhere. Our eyes
+tell shapes apart by brightness: the side facing a lamp is bright, the one facing away is
+dark. So each triangle gets one brightness, depending on how it is turned.
+
+### The normal
+
+To know how a triangle is turned, one arrow is enough: the **normal**. It stands straight
+up from the surface, like a nail on a board. The converter calculates it once and stores it
+with the triangle.
+
+When the model turns, its normals turn too. They need exactly the same calculation as the
+vertices. The unit for that, `vec_rotate.vhd`, has nothing to do while triangles are being
+drawn, so it is simply used a second time. That costs 10 clocks per triangle and saves three
+multipliers.
+
+### How bright
+
+A second arrow points towards the light. Compare the two arrows:
+
+- both point the same way: the light hits the triangle directly, full brightness
+- at a right angle: the light only grazes it, nothing
+- opposite: the triangle is in the shade, nothing
+
+The **dot product** gives exactly this number: `n.x * l.x + n.y * l.y + n.z * l.z`. Think of
+a torch: held straight against a wall it makes a small bright spot. Tilt it, and the same
+light spreads over a larger area, so each point gets less.
+
+```
+brightness = 96 + dot product     96 of 256 is always there, at most 256
+colour     = colour * brightness / 256
+```
+
+The fixed part is called **ambient light**. In a real room the shade is not black either,
+because walls and ceiling reflect light. The first try was 64 of 256, but dark blue could
+hardly be told from the background.
+
+### The frame rate
+
+`fps_counter.vhd` counts how many finished frames were shown in one second. It counts in
+decimal, one digit for tens and one for ones, so no division is needed to show the number.
+
+On the board it should change between 59 and 60. That is not a mistake: the screen shows 59.52
+pictures per second, and only whole pictures can be counted.
+
+![One second after power-up](images/stage5-screen.png)
+
+*Picture 61 of the complete design, rebuilt from the VGA pins by the simulated monitor.*
+
+### Text without a frame buffer
+
+The text is not drawn into the frame buffer. While the picture is sent to the monitor,
+`text_overlay.vhd` looks at the position of every pixel and says whether it belongs to a
+letter. If it does, white is sent instead of the stored colour.
+
+The letters are a small table with 8 x 8 bits each. The position on the screen already says
+everything: dropping the lowest three bits of x gives the letter, and these three bits give
+the column inside it.
+
+### Why buttons need cleaning
+
+The contacts of a button **bounce**. For some milliseconds they open and close many times.
+At 100 MHz one press would look like hundreds. `debounce.vhd` waits until the button has not
+moved for 10 ms. That is too short for a person to notice.
+
+A button also does not know our clock. If it changes at the very moment a register stores
+it, the register can hang between 0 and 1 for a short time. So the signal passes two
+registers first, and the second one gives it a clock to settle.
+
+### Spinning independently of the frame rate
+
+`anim_ctrl.vhd` turns the angles once per screen refresh, not once per finished frame. If a
+large model took two refreshes per frame, it would spin just as fast, only less smoothly.
+
+### How we know it is right
+
+- The brightness is compared with ordinary floating-point maths, for 5,000 random triangles.
+- The testbench for the button bounces it at random times that do not fit the clock.
+- The top level is tested through its pins: it presses every arrow a different number of
+  times, so that two swapped wires cannot cancel each other out.
+- One whole second of the complete design was simulated at its real settings, 100 million
+  clocks. The simulated monitor then shows "59 FPS", and every pixel is right.
+
+### Questions you might get
+
+**Why one brightness per triangle?** It is called flat shading and is right for a cube, whose
+sides are flat. For round models, a GPU calculates the brightness for every pixel. That needs
+a normal for every vertex and several more multipliers that work on every pixel.
+
+**Does the light have a position?** No, only a direction, like the sun. Then every point of a
+triangle is hit at the same angle, and one calculation per triangle is enough.
+
+**Why are normals not affected by perspective?** The angle between surface and light does not
+depend on where the camera is. So lighting is done before projecting.
+
+**Can the cube throw a shadow?** No. Each triangle is looked at alone and does not know what
+stands between it and the light. That would need a second depth buffer, seen from the light.

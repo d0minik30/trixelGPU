@@ -15,7 +15,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
+sys.path.insert(0, str(ROOT / "model"))
+
+import mesh  # noqa: E402
+
 SCRIPTS = {"build": "build.tcl", "project": "create_project.tcl", "program": "program.tcl"}
+
+
+def convert_models(folder):
+    """Turn every model in assets/ into memory files, which the design reads."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for path in sorted((ROOT / "assets").glob("*.obj")):
+        mesh.save_mem(mesh.load_obj(path), folder / path.stem)
 
 
 def find_vivado():
@@ -80,7 +91,7 @@ def main():
     parser.add_argument("--stage", type=int, help="write the results into docs/PLAN.md")
     options = parser.parse_args()
 
-    BUILD.mkdir(exist_ok=True)
+    convert_models(BUILD / "models")
     timing_file = BUILD / "reports" / "timing.txt"
     if options.action == "build":
         timing_file.unlink(missing_ok=True)  # never report an old result

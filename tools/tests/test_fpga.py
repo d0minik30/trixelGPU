@@ -4,6 +4,7 @@ Vivado itself is not needed. Its commands are replaced by stand-ins that only
 write down how they were called, so typing errors and wrong paths are found, but
 not a misunderstanding of what a Vivado command does.
 """
+import tempfile
 import tkinter
 import unittest
 from pathlib import Path
@@ -43,7 +44,7 @@ PLAN = """
 """
 
 
-def run_tcl(script, properties=None):
+def run_tcl(script, properties=None, model_exists=True):
     """Run a Tcl script and return every Vivado command it calls."""
     calls = []
     tcl = tkinter.Tcl()
@@ -58,7 +59,9 @@ def run_tcl(script, properties=None):
     tcl.eval("proc unknown {args} { return [vivado_command {*}$args] }")
     # leave the disk alone
     tcl.eval("rename file real_file; proc file {sub args} { if {$sub in {mkdir copy}} "
-             "{ return [vivado_command file $sub {*}$args] }; return [real_file $sub {*}$args] }")
+             "{ return [vivado_command file $sub {*}$args] }; "
+             f"if {{$sub eq {{exists}}}} {{ return {int(model_exists)} }}; "
+             "return [real_file $sub {*}$args] }")
     tcl.eval("proc open {args} { return [vivado_command open {*}$args] }")
     tcl.eval("proc close {args} {}; proc puts {args} { vivado_command puts {*}$args }")
     tcl.eval(f"source {{{(ROOT / 'vivado' / script).as_posix()}}}")
@@ -77,6 +80,14 @@ class ScriptTest(unittest.TestCase):
         self.assertIn("nexys_a7_100t.xdc", text)
         self.assertIn("top trixel_top", text)
 
+    def test_project_starts_with_the_cube(self):
+        text = "\n".join(" ".join(c) for c in run_tcl("create_project.tcl"))
+        self.assertIn(f'generic MODEL="{(ROOT / "build/models/cube").as_posix()}"', text)
+
+    def test_project_needs_the_model_files(self):
+        with self.assertRaisesRegex(tkinter.TclError, "fpga.py"):
+            run_tcl("create_project.tcl", model_exists=False)
+
     def test_build_makes_a_bitstream_and_all_reports(self):
         calls = run_tcl("build.tcl", {"SLACK": "1.25"})
         names = [c[0] for c in calls]
@@ -94,6 +105,15 @@ class ScriptTest(unittest.TestCase):
         text = "\n".join(" ".join(c) for c in run_tcl("program.tcl"))
         self.assertIn("trixel.bit", text)
         self.assertIn("program_hw_devices", text)
+
+
+class ModelTest(unittest.TestCase):
+    def test_writes_every_model_as_memory_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            fpga.convert_models(Path(folder) / "models")
+            names = sorted(path.name for path in (Path(folder) / "models").iterdir())
+        self.assertEqual(names, ["cube_triangles.mem", "cube_vertices.mem",
+                                 "star_triangles.mem", "star_vertices.mem"])
 
 
 class ReportTest(unittest.TestCase):

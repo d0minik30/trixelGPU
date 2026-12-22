@@ -12,6 +12,10 @@ package trixel_pkg is
   constant SCREEN_H : positive := 240;
   constant SCREEN_PIXELS : positive := SCREEN_W * SCREEN_H;
 
+  -- Position of a pixel on the screen
+  subtype pixel_x_t is unsigned(addr_bits(SCREEN_W) - 1 downto 0);
+  subtype pixel_y_t is unsigned(addr_bits(SCREEN_H) - 1 downto 0);
+
   -- Pixel (x, y) is stored at address y * SCREEN_W + x.
   subtype pixel_addr_t is unsigned(addr_bits(SCREEN_PIXELS) - 1 downto 0);
   -- Red in bits 11..8, green in 7..4, blue in 3..0.

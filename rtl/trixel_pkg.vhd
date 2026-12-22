@@ -31,6 +31,35 @@ package trixel_pkg is
   end record;
   type matrix_t is array (0 to 2) of vector_t;  -- three rows
 
+  -- The model memory
+  constant MAX_VERTICES  : positive := 1024;
+  constant MAX_TRIANGLES : positive := 2048;
+  subtype vertex_index_t   is unsigned(addr_bits(MAX_VERTICES) - 1 downto 0);
+  subtype triangle_index_t is unsigned(addr_bits(MAX_TRIANGLES) - 1 downto 0);
+  subtype vertex_count_t   is unsigned(vertex_index_t'length downto 0);    -- 0 to 1024
+  subtype triangle_count_t is unsigned(triangle_index_t'length downto 0);  -- 0 to 2048
+
+  type normal_t is record
+    x, y, z : signed(9 downto 0);  -- Q1.9
+  end record;
+  type vertex_indices_t is array (0 to 2) of vertex_index_t;
+  type triangle_t is record
+    corners : vertex_indices_t;  -- counter-clockwise, seen from outside
+    color   : color_t;
+    normal  : normal_t;          -- the direction it faces
+  end record;
+
+  -- Writing to the model memory. 'data' is aligned to the right:
+  --   WRITE_COUNTS    triangle count from bit 16, vertex count from bit 0
+  --   WRITE_VERTEX    x, y, z with 16 bits each
+  --   WRITE_TRIANGLE  3 vertex numbers with 10 bits, colour with 12, normal with 3 x 10
+  type model_write_kind_t is (NO_WRITE, WRITE_COUNTS, WRITE_VERTEX, WRITE_TRIANGLE);
+  type model_write_t is record
+    kind  : model_write_kind_t;
+    index : triangle_index_t;  -- number of the vertex or triangle
+    data  : std_logic_vector(71 downto 0);
+  end record;
+
   -- The same after turning the model. Q4.14, because a corner may now be farther out.
   type rotated_t is record
     x, y, z : signed(17 downto 0);

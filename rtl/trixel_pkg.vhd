@@ -111,6 +111,9 @@ package trixel_pkg is
     step_x : depth_sum_t;
     step_y : depth_sum_t;
   end record;
+
+  -- A decimal digit, 0 to 9
+  subtype digit_t is unsigned(3 downto 0);
 end package;
 
 package body trixel_pkg is

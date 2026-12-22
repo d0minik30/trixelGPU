@@ -80,6 +80,12 @@ def fill_pixels(v0, v1, v2):
     return list(zip((columns + s.x0).tolist(), (rows + s.y0).tolist()))
 
 
+def wire_pixels(v0, v1, v2):
+    """Pixels of the three sides, whichever way the triangle faces."""
+    a, b, c = ((x >> 4, y >> 4) for x, y in (v0, v1, v2))  # the pixels the corners are in
+    return line_pixels(*a, *b) + line_pixels(*b, *c) + line_pixels(*c, *a)
+
+
 def pixel_lists(text):
     """Split the output of a testbench into one list of pixels per shape."""
     shapes = text.split("end\n")[:-1]

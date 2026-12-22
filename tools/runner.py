@@ -167,8 +167,13 @@ def show(result):
         print("      " + "\n      ".join(result.detail.strip().splitlines()[-15:]), flush=True)
 
 
-def run_suite(root, only=""):
-    """Test everything whose name contains 'only'. Returns 0 if all passed, else 1."""
+def matches(name, only):
+    """Is one of the words in 'only' part of the name? Without words everything matches."""
+    return not only or any(word in name for word in only)
+
+
+def run_suite(root, only=()):
+    """Test everything that matches 'only'. Returns 0 if all passed, else 1."""
     project = Project(root)
     results = [project.compile()]
     show(results[0])
@@ -178,13 +183,13 @@ def run_suite(root, only=""):
             show(missing)
         with ThreadPoolExecutor(WORKERS) as pool:
             jobs = [pool.submit(project.simulate, *run)
-                    for t in project.testbenches if only in t for run in project.runs(t)]
-            jobs += [pool.submit(project.synth, m) for m in project.modules if only in m]
+                    for t in project.testbenches if matches(t, only) for run in project.runs(t)]
+            jobs += [pool.submit(project.synth, m) for m in project.modules if matches(m, only)]
             for job in as_completed(jobs):
                 results.append(job.result())
                 show(results[-1])
         if only and not jobs:
-            results.append(Result("filter", False, detail=f"nothing matches '{only}'"))
+            results.append(Result("filter", False, detail=f"nothing matches '{' '.join(only)}'"))
             show(results[-1])
     failed = [r.name for r in results if not r.ok]
     print(f"\n{len(results) - len(failed)} passed, {len(failed)} failed"

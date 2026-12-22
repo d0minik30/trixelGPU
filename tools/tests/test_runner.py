@@ -110,9 +110,14 @@ class RunnerTest(unittest.TestCase):
         code, out = self.run_suite()
         self.assertEqual(code, 0, out)
 
+    def test_filter_takes_several_names(self):
+        self.assertTrue(runner.matches("tb_ram_sdp", []))  # no names: everything
+        self.assertTrue(runner.matches("tb_ram_sdp", ["divider", "ram"]))
+        self.assertFalse(runner.matches("tb_ram_sdp", ["divider", "project"]))
+
     def test_filter_that_matches_nothing_fails(self):
         with contextlib.redirect_stdout(io.StringIO()) as out:
-            code = runner.run_suite(self.root, only="invertre")
+            code = runner.run_suite(self.root, ["invertre"])
         self.assertEqual(code, 1, out.getvalue())
         self.assertIn("nothing matches 'invertre'", out.getvalue())
 

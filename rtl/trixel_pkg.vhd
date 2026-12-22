@@ -114,6 +114,11 @@ package trixel_pkg is
 
   -- A decimal digit, 0 to 9
   subtype digit_t is unsigned(3 downto 0);
+
+  -- The five push buttons of the board
+  type buttons_t is record
+    up, down, left, right, center : std_logic;
+  end record;
 end package;
 
 package body trixel_pkg is

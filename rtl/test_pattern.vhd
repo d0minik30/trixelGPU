@@ -85,12 +85,12 @@ begin
   process (clk)
   begin
     if rising_edge(clk) then
-      swap  <= '0';
-      we    <= drawing;
-      waddr <= addr;
-      wdata <= color;
+      swap <= '0';
+      we   <= drawing;
 
       if drawing = '1' then
+        waddr <= addr;
+        wdata <= color;
         addr <= addr + 1;
         if step_col = STEP_WIDTH - 1 then
           step_col <= 0;

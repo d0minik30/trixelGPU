@@ -37,11 +37,11 @@ begin
   begin
     if rising_edge(clk) then
       valid <= running and inside;
-      x     <= pos_x;
-      y     <= pos_y;
       done  <= '0';
 
       if running = '1' then
+        x <= pos_x;
+        y <= pos_y;
         if pos_x /= setup.x1 then
           pos_x <= pos_x + 1;
           for i in 0 to 2 loop

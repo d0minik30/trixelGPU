@@ -65,8 +65,13 @@ begin
     if rising_edge(clk) then
       done  <= '0';
       valid <= fill_valid or line_valid;
-      x     <= line_x when state = LINE else fill_x;
-      y     <= line_y when state = LINE else fill_y;
+      if line_valid = '1' then
+        x <= line_x;
+        y <= line_y;
+      elsif fill_valid = '1' then
+        x <= fill_x;
+        y <= fill_y;
+      end if;
 
       case state is
         when IDLE =>

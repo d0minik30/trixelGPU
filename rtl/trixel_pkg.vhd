@@ -16,6 +16,8 @@ package trixel_pkg is
 
   -- Pixel (x, y) is stored at address y * SCREEN_W + x.
   subtype pixel_addr_t is unsigned(addr_bits(SCREEN_PIXELS) - 1 downto 0);
+  function pixel_address(x : pixel_x_t; y : pixel_y_t) return pixel_addr_t;
+
   -- Red in bits 11..8, green in 7..4, blue in 3..0.
   subtype color_t is std_logic_vector(11 downto 0);
 
@@ -44,3 +46,11 @@ package trixel_pkg is
     edges  : edges_t;
   end record;
 end package;
+
+package body trixel_pkg is
+  function pixel_address(x : pixel_x_t; y : pixel_y_t) return pixel_addr_t is
+  begin
+    -- y * 320 = y * 256 + y * 64: two shifts and an addition, no multiplier
+    return resize(y & x"00", pixel_addr_t'length) + (y & "000000") + x;
+  end function;
+end package body;

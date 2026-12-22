@@ -21,6 +21,9 @@ package trixel_pkg is
   -- Red in bits 11..8, green in 7..4, blue in 3..0.
   subtype color_t is std_logic_vector(11 downto 0);
 
+  -- 65,536 is a full turn, so the angle wraps around by itself.
+  subtype angle_t is unsigned(15 downto 0);
+
   -- A position on the screen in 1/16 pixels: signed Q12.4. The centre of pixel
   -- (x, y) is at (16x + 8, 16y + 8). Positions may lie off the screen.
   subtype screen_t is signed(15 downto 0);

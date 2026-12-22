@@ -57,7 +57,7 @@ architecture rtl of depth_test is
 begin
   address <= pixel_address(x, y);
   nearer  <= '1' when stage(3).depth > old_depth else '0';
-  busy    <= write or or stage_valid;
+  busy    <= write or (or stage_valid);  -- 'or' of all three bits
 
   depth_buffer : entity work.ram_sdp
     generic map (DEPTH => SCREEN_PIXELS, WIDTH => 16)

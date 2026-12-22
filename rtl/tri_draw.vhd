@@ -45,7 +45,7 @@ begin
 
   prepare_unit : entity work.tri_setup
     port map (clk => clk, rst => rst, start => setup_start, corners => corners,
-              done => setup_done, visible => visible, setup => setup);
+              done => setup_done, visible => visible, setup => setup, double_area => open);
 
   fill_unit : entity work.tri_raster
     port map (clk => clk, rst => rst, start => fill_start, setup => setup,

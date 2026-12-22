@@ -100,6 +100,15 @@ package trixel_pkg is
     y0, y1 : pixel_y_t;
     edges  : edges_t;
   end record;
+
+  -- The depth over a triangle is a flat plane: it also grows by a constant for every
+  -- pixel. UQ16.12, and it wraps around on purpose, see depth_setup.vhd.
+  subtype depth_sum_t is unsigned(27 downto 0);
+  type depth_plane_t is record
+    value  : depth_sum_t;  -- at the first pixel of the bounding box
+    step_x : depth_sum_t;
+    step_y : depth_sum_t;
+  end record;
 end package;
 
 package body trixel_pkg is

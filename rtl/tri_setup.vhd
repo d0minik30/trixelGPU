@@ -26,7 +26,8 @@ entity tri_setup is
     corners : in  corners_t;
     done    : out std_logic;  -- one clock; the outputs then stay until the next start
     visible : out std_logic;
-    setup   : out setup_t
+    setup   : out setup_t;
+    double_area : out signed(35 downto 0)  -- twice the area of the triangle
   );
 end entity;
 
@@ -89,7 +90,6 @@ architecture rtl of tri_setup is
   signal dx_3, dy_3       : signed(16 downto 0);
   signal product_1, product_2 : signed(33 downto 0);
   signal value            : signed(35 downto 0);
-  signal double_area      : signed(35 downto 0);
 begin
   process (clk)
     variable a, b : point_t;

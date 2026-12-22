@@ -45,6 +45,7 @@ class Setup:
     y0: int = 0
     y1: int = 0
     edges: tuple = ()      # per side: value at pixel (x0, y0), step for x + 1, for y + 1
+    double_area: int = 0
 
 
 def setup(v0, v1, v2):
@@ -66,7 +67,7 @@ def setup(v0, v1, v2):
         edges.append((value if left_or_top else value - 1, 16 * dy, -16 * dx))
 
     visible = double_area > 0 and x0 <= x1 and y0 <= y1
-    return Setup(visible, x0, x1, y0, y1, tuple(edges))
+    return Setup(visible, x0, x1, y0, y1, tuple(edges), double_area)
 
 
 def fill_pixels(v0, v1, v2):

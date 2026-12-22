@@ -207,3 +207,124 @@ times the speed. Or leave a row as soon as the triangle has ended.
 **Why 36 bits for the edge values?** Corners may lie up to 2,048 pixels off the screen in
 1/16 steps. Differences need 17 bits, their products 34 and the subtraction 35, so 36
 leaves one bit to spare.
+
+## Stage 4: the spinning cube
+
+### What a 3D model is
+
+A model is two lists. The first one has the **vertices**, the corner points, each with x, y
+and z. The second one has the **triangles**, each with the numbers of its three vertices
+and a colour. The cube has 8 vertices and 12 triangles, two for each side.
+
+Neighbouring triangles share their vertices. So each point has to be calculated only once
+per frame, and two triangles that share a side always get exactly the same corners.
+
+The lists come from an ordinary `.obj` file, which any 3D program can write. They are in
+block RAM with a write port. Drawing another object means writing other lists, the hardware
+stays the same.
+
+### Turning the model
+
+Every frame starts again from the original points and turns them a little further than the
+time before. Turning a point works with nine numbers, the **rotation matrix**:
+
+```
+new x = m00 * x + m01 * y + m02 * z
+new y = m10 * x + m11 * y + m12 * z
+new z = m20 * x + m21 * y + m22 * z
+```
+
+The nine numbers come from the sine and cosine of two angles: `yaw` turns sideways, `pitch`
+tilts up and down. They are the same for all points of a frame, so `rot_matrix.vhd`
+calculates them once, and `vec_rotate.vhd` uses them for every point.
+
+Sine and cosine come from a table with 1,024 entries. The cosine is the sine a quarter turn
+later, so both come out of the same table.
+
+### Making far things small
+
+Things look smaller the farther away they are. Twice the distance, half the size. So
+`project.vhd` divides by the distance:
+
+```
+scale    = 300 / distance
+screen x = 160 + x * scale
+screen y = 120 - y * scale
+```
+
+160 and 120 are the middle of the screen, and 300 is the zoom. The minus is there because y
+points up in the 3D world, but screen rows are counted downwards.
+
+A division is expensive in hardware. `divider.vhd` does it like you do on paper, one digit
+per clock. It takes 33 clocks, and only one is needed per vertex, because x and y are then
+multiplied by the same `scale`.
+
+### Which thing is in front
+
+Several triangles can cover the same pixel. The **depth buffer** remembers for every pixel
+how near the nearest thing drawn there so far is. A new pixel is written only if it is
+nearer. So the triangles can be drawn in any order.
+
+A cube does not even need this, because its hidden sides all face away and are skipped.
+These two pyramids do. They are pushed through each other, so there is no order in which
+the triangles could be drawn correctly one after the other:
+
+![Two pyramids pushed through each other](images/stage4-depth.png)
+
+The depth that is stored is not the distance, but `scale`, which is 1/distance. The reason:
+between the three corners the depth has to be filled in. On the screen, 1/distance grows
+evenly from pixel to pixel, so one addition per pixel is enough. The distance itself does
+not. A long floor shows why: the far half of it fits into a few rows of pixels.
+
+### Counters that wrap around on purpose
+
+For a triangle seen almost from the side, the depth changes by huge amounts from one pixel
+to the next. The first plan was to cut off steps that are too big. A test showed that this
+gives wrong depths.
+
+The solution costs nothing: let the 28-bit counters overflow. Think of a car's odometer
+with six digits. Driving 1,000,010 km moves it by exactly as much as driving 10 km. In the
+same way, a sum of many steps ends at the right number even if it wraps around on the way,
+as long as the right number itself fits. Inside the triangle it always does.
+
+### The order of things
+
+`render_ctrl.vhd` runs through the same steps for every frame:
+
+1. Show the finished frame, then clear the other buffer and the depth buffer.
+2. Turn and project all vertices, and store the results.
+3. For each triangle: get its three corners, prepare it, fill it.
+4. Wait until the last pixel is written.
+
+For the cube this takes at most 156,000 clocks. There are 1,680,000 between two screen
+refreshes, so 9% is used. About half of it is clearing the buffers.
+
+### How we know it is right
+
+- The Python reference is compared with a **ray caster**. That one works the other way
+  round: for every pixel it follows the line of sight and looks which triangle it hits first.
+  Both agree on every pixel that is not directly at an edge.
+- The VHDL must then give the same frames as the reference, with 0 different pixels.
+- The renderer starts with the cube, and the test loads the pyramids through the write port.
+- The GIF is made by the simulated hardware, and each of its 150 frames is checked.
+
+### Questions you might get
+
+**Why fixed-point numbers and no floating point?** They are plain integers with an imaginary
+point, so an addition is just an adder. The range of all values is known: the model has a
+radius of 1.0 and the distance is between 2 and 4.
+
+**What happens to a point behind the camera?** Its distance would be zero or negative, and
+the division would give nonsense. Points nearer than 1.0 are marked, and triangles with such
+a corner are skipped. A bigger GPU would cut the triangle at that border instead.
+
+**Why is the vertex work done in turn and not in a pipeline?** One vertex takes about 45
+clocks. For the 8 of the cube that is nothing, and even 1,024 vertices would take 3% of a
+refresh. It saves multipliers. With many more vertices, a pipeline would be the first
+improvement.
+
+**What limits the size of a model?** The memory: 1,024 vertices and 2,048 triangles. And the
+time: preparing a visible triangle takes about 130 clocks, plus one per pixel of its box.
+
+**What would you do about the time for clearing?** Clear several pixels per clock with a
+wider memory, or remember per screen tile that it is empty.

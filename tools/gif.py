@@ -64,7 +64,7 @@ def draw(project, model, part, out):
         raise SystemExit(log)
     frames = [image.read_ppm(out / f"frame_{i}.ppm") for i in range(len(part))]
     for frame, view in zip(frames, part):
-        image.assert_same(frame, render.draw(model, *view), out)
+        image.assert_same(frame, render.draw(model, *view, lit=False), out)
     return frames
 
 

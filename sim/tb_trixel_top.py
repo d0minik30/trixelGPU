@@ -31,7 +31,7 @@ def check(out):
     if out.name == "pattern":
         expected = pattern.draw(0)
     else:
-        expected = render.draw(CUBE, *first_angles(), out.name == "wireframe")
+        expected = render.draw(CUBE, *first_angles(), out.name == "wireframe", lit=False)
     shown = image.read_ppm(out / "screen_1.ppm")
     image.save_png(shown, out / "screen_1.png")
     image.assert_same(shown, expected.repeat(2, axis=0).repeat(2, axis=1), out)

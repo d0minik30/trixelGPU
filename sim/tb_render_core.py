@@ -26,4 +26,4 @@ def check(out):
     for number, (pitch, yaw, wireframe) in enumerate(VIEWS[out.name]):
         frame = image.read_ppm(out / f"frame_{number}.ppm")
         image.save_png(frame, out / f"frame_{number}.png", scale=2)
-        image.assert_same(frame, render.draw(model, pitch, yaw, wireframe), out)
+        image.assert_same(frame, render.draw(model, pitch, yaw, wireframe, lit=False), out)

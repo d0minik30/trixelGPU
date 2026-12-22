@@ -58,13 +58,13 @@ def draw(project, model, part, out):
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     mesh.save_mem(model, out / "model")
-    (out / "frames.txt").write_text("".join(f"{pitch} {yaw} 0\n" for pitch, yaw in part))
+    (out / "frames.txt").write_text("".join(f"{pitch} {yaw} 0 1\n" for pitch, yaw in part))
     ok, log = project.run("tb_render_core", out)
     if not ok:
         raise SystemExit(log)
     frames = [image.read_ppm(out / f"frame_{i}.ppm") for i in range(len(part))]
     for frame, view in zip(frames, part):
-        image.assert_same(frame, render.draw(model, *view, lit=False), out)
+        image.assert_same(frame, render.draw(model, *view), out)
     return frames
 
 

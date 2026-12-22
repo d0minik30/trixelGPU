@@ -90,7 +90,7 @@ begin
   draw_scene : entity work.render_core
     generic map (MODEL => MODEL)
     port map (clk => CLK100MHZ, rst => rst, frame_start => frame_start, pitch => pitch, yaw => yaw,
-              wireframe => sw_sync(0), loading => '0',
+              wireframe => sw_sync(0), lit => '1', loading => '0',
               load => (NO_WRITE, (others => '0'), (others => '0')),
               swap => scene.swap, we => scene.we, waddr => scene.addr, wdata => scene.color);
 

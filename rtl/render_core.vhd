@@ -105,7 +105,8 @@ begin
               triangle_index => triangle_index, triangle => triangle,
               vertex_count => vertex_count, triangle_count => triangle_count);
 
-  -- Turning vertices and normals. The matrix needs 7 clocks and clearing 76,800, so it is always ready.
+  -- Turning vertices and normals. The matrix needs 7 clocks and clearing 76,800, so it
+  -- is always ready.
   make_matrix : entity work.rot_matrix
     port map (clk => clk, rst => rst, start => begin_frame, pitch => pitch, yaw => yaw,
               matrix => matrix, done => open);
